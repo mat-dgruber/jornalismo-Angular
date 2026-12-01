@@ -1,6 +1,6 @@
 [project]
 name = "backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "Backend for Jornalismo Angular"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,4 +18,30 @@ dependencies = [
     "dj-database-url",
     "django-storages",
     "google-cloud-storage",
+]
+
+[tool.coverage.run]
+source = ["artigos", "blog", "config", "materiais", "projetos"]
+
+[tool.coverage.report]
+fail_under = 71
+show_missing = true
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]
+testpaths = ["artigos", "blog", "config", "materiais", "projetos", "tests"]
+addopts = "--strict-markers"
+markers = [
+    "unit: unit tests with no external dependencies",
+    "integration: integration tests against services",
+    "e2e: end-to-end journey tests",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "pytest-xdist>=3.8.0",
 ]
