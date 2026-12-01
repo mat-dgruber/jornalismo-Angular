@@ -29,7 +29,17 @@ module.exports = function (config) {
       reporters: [
         { type: 'html' },
         { type: 'text-summary' }
-      ]
+      ],
+      // Catraca: piso igual ou abaixo da cobertura medida (statements 87.55%,
+      // branches 65.6%, functions 84.07%, lines 86.79%) — meta 80% por métrica.
+      check: {
+        global: {
+          statements: 80,
+          branches: 65,
+          functions: 80,
+          lines: 80
+        }
+      }
     },
     reporters: ['progress', 'kjhtml'],
     browsers: ['Chrome'],
