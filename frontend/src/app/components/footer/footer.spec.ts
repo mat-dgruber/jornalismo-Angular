@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Footer } from './footer';
 
 describe('FooterComponent', () => {
@@ -7,7 +8,8 @@ describe('FooterComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Footer]
+      imports: [Footer],
+      providers: [provideRouter([])]
     }).compileComponents();
 
     fixture = TestBed.createComponent(Footer);
@@ -22,5 +24,11 @@ describe('FooterComponent', () => {
   it('deve conter o ano atual na propriedade currentYear', () => {
     const thisYear = new Date().getFullYear();
     expect(component.currentYear).toBe(thisYear);
+  });
+
+  it('deve rolar para o topo ao chamar scrollToTop()', () => {
+    const scrollSpy = spyOn(window, 'scrollTo');
+    component.scrollToTop();
+    expect(scrollSpy).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { Home } from './home';
 import { BlogService } from '../../services/blog.service';
@@ -38,6 +40,8 @@ describe('HomeComponent', () => {
       imports: [Home],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { fragment: null } } },
         { provide: BlogService, useValue: blogServiceMock },
         { provide: MateriaisService, useValue: materiaisServiceMock },
@@ -76,5 +80,68 @@ describe('HomeComponent', () => {
     expect(component.isCertificationsModalVisible).toBe(false);
     component.showCertifications();
     expect(component.isCertificationsModalVisible).toBe(true);
+  });
+
+  it('deve calcular tempo de leitura mínimo de 1 min e filtrar por publicação', () => {
+    expect(component.calculateReadTime('Texto curto')).toBe('1 min');
+    component.selectPublication('Local');
+    expect(component.filteredArticles.length).toBe(1);
+    component.selectPublication('Outro');
+    expect(component.filteredArticles.length).toBe(0);
+  });
+
+  it('deve abrir e fechar modal editorial de artigo', () => {
+    component.openArticleModal(mockArtigos[0] as any);
+    expect(component.isArticleModalVisible).toBe(true);
+    expect(component.selectedArticle?.titulo).toBe('Art 1');
+    component.closeArticleModal();
+    expect(component.isArticleModalVisible).toBe(false);
+  });
+
+  it('deve enviar formulário de contato da Home com assunto prefixado', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    component.selectSubject('Convite');
+    component.contactForm.setValue({
+      nome: 'Ana',
+      email: 'ana@exemplo.com',
+      mensagem: 'Gostaria de convidar para uma palestra editorial.'
+    });
+
+    component.onSubmitContact();
+
+    const req = httpMock.expectOne('https://formspree.io/f/mwpnpgrg');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body.mensagem).toContain('[Convite]');
+    req.flush({ ok: true });
+    expect(component.contactFeedback?.type).toBe('success');
+    httpMock.verify();
+  });
+
+  it('deve exibir erro de validação quando formulário de contato for inválido', () => {
+    component.contactForm.reset();
+    component.onSubmitContact();
+    expect(component.contactFeedback?.type).toBe('error');
+  });
+
+  it('deve exibir erro amigável quando Formspree falhar', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    component.contactForm.setValue({
+      nome: 'Ana',
+      email: 'ana@exemplo.com',
+      mensagem: 'Mensagem com tamanho suficiente para validação.'
+    });
+
+    component.onSubmitContact();
+    const req = httpMock.expectOne('https://formspree.io/f/mwpnpgrg');
+    req.flush('Server Error', { status: 500, statusText: 'Server Error' });
+    expect(component.contactFeedback?.type).toBe('error');
+    expect(component.isSubmittingContact).toBe(false);
+    httpMock.verify();
+  });
+
+  it('deve exibir e ocultar toast ao chamar showToast()', () => {
+    component.showToast('Teste');
+    expect(component.isToastVisible).toBe(true);
+    expect(component.toastMessage).toBe('Teste');
   });
 });

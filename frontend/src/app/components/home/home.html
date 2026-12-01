@@ -1,291 +1,700 @@
-<section id="biografia" class="hero">
-  <div class="hero-background"></div>
-  <div class="container">
+<!-- 1. HERO EDITORIAL -->
+<section id="topo" class="hero-wrapper">
+  <div class="hero-card">
+    <img
+      src="assets/Imagens/hero-classic-neutral.webp"
+      alt="Mesa editorial com caderno, livros e escrita sob luz natural"
+      class="hero-bg"
+      fetchpriority="high"
+      decoding="async"
+    />
+    <div class="hero-scrim-x" aria-hidden="true"></div>
+    <div class="hero-scrim-y" aria-hidden="true"></div>
+
+    <!-- NOTCH TOPO CENTRAL (Desktop) -->
+    <div class="hero-top-notch-wrap">
+      <nav aria-label="Navegação principal" class="notch-top-center hero-top-nav">
+        <a routerLink="/" class="hero-brand" aria-label="Maria Izabela — início">
+          <img
+            src="assets/Imagens/Mabelaaaa-logo-transparente.webp"
+            alt="Maria Izabela"
+            class="brand-logo-img"
+            width="975"
+            height="814"
+            decoding="async"
+          />
+        </a>
+        <div class="hero-nav-links">
+          <a href="#materias" class="hero-nav-pill">Artigos</a>
+          <a href="#materiais" class="hero-nav-pill">Materiais</a>
+          <a href="#projetos" class="hero-nav-pill">Projetos</a>
+          <a href="#sobre-mim" class="hero-nav-pill">Sobre</a>
+          <a href="#contato" class="hero-nav-pill hero-nav-pill--cta">Contato</a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- NOTCH CANTO SUPERIOR DIREITO (Desktop): Mini-card Último Artigo -->
+    @if (heroLatestArticle) {
+      <div class="hero-corner-card-wrap">
+        <div class="notch-top-right hero-corner-notch">
+          <button
+            type="button"
+            class="mini-article-card"
+            (click)="openArticleModal(heroLatestArticle)"
+          >
+            <div class="mini-article-thumb">
+              <img
+                [src]="heroLatestArticle.imagem || 'assets/Imagens/banner-jornalismo-maria-izabela.webp'"
+                [alt]="heroLatestArticle.titulo"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="mini-article-badge">Último Artigo</span>
+            </div>
+            <div class="mini-article-meta">
+              <p class="mini-article-title">{{ heroLatestArticle.titulo }}</p>
+              <span class="circle-arrow" aria-hidden="true">↗</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    } @else if (latestArticle) {
+      <div class="hero-corner-card-wrap">
+        <div class="notch-top-right hero-corner-notch">
+          <a
+            [href]="latestArticle.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mini-article-card"
+          >
+            <div class="mini-article-thumb">
+              <img
+                src="assets/Imagens/banner-jornalismo-maria-izabela.webp"
+                [alt]="latestArticle.title"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="mini-article-badge">Último Artigo</span>
+            </div>
+            <div class="mini-article-meta">
+              <p class="mini-article-title">{{ latestArticle.title }}</p>
+              <span class="circle-arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    }
+
+    <!-- CONTEÚDO PRINCIPAL DA HERO -->
     <div class="hero-content">
-      <span class="hero-badge">Jornalismo • Comunicação • Teologia</span>
-      <h1>Maria Izabela</h1>
-      <h2>Explorando a intersecção entre jornalismo, verdade e teologia.</h2>
-      <p>Unindo pesquisa acadêmica e narrativa midiática para comunicar o que realmente importa.</p>
-      <div class="hero-actions">
-        <a href="#materias" class="btn btn-primary">Ver Conteúdos</a>
+      <div class="hero-pill-badge">
+        <span class="hero-pill-dot" aria-hidden="true"></span>
+        <span>Jornalismo • Comunicação • Teologia</span>
+      </div>
+
+      <h1 class="hero-title">Maria Izabela</h1>
+      <p class="hero-subtitle">Explorando a intersecção entre jornalismo, verdade e teologia.</p>
+      <p class="hero-lead">
+        Unindo pesquisa acadêmica e narrativa midiática para comunicar o que realmente importa.
+      </p>
+
+      <div class="hero-mobile-actions">
+        <a href="#materias" class="btn btn-primary-full">
+          <span>Ver Conteúdos</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a href="#contato" class="btn btn-outline btn-primary-full">Entre em Contato</a>
+      </div>
+    </div>
+
+    <!-- NOTCH CANTO INFERIOR ESQUERDO (Tablet & Desktop): CTAs -->
+    <div class="hero-bottom-notch-wrap">
+      <div class="notch-bottom-left hero-bottom-notch">
+        <a href="#materias" class="hero-cta-primary">
+          <span>Ver Conteúdos</span>
+          <span class="hero-cta-icon" aria-hidden="true">→</span>
+        </a>
         <a href="#contato" class="btn btn-outline">Entre em Contato</a>
       </div>
     </div>
   </div>
 </section>
 
-<div class="container">
-  <blockquote class="editorial-quote">
-    "A comunicação é o fio que tece a compreensão entre a teologia e a vida cotidiana."
-  </blockquote>
-</div>
-
-<section id="materias" class="portfolio-section">
-  <div class="container">
-    <h2>Artigos</h2>
-    <div class="portfolio-grid">
-      @if (isLoadingArticles) {
-        @for (item of [1, 2]; track item) {
-          <div class="portfolio-item">
-            <p-skeleton
-              height="200px"
-              styleClass="mb-3"
-              borderRadius="8px"
-            ></p-skeleton>
-            <p-skeleton
-              width="70%"
-              height="1.5rem"
-              styleClass="mb-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="100%"
-              height="1rem"
-              styleClass="mb-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="60%"
-              height="0.8rem"
-              styleClass="mb-3"
-            ></p-skeleton>
-            <div class="mt-auto">
-              <p-skeleton
-                width="140px"
-                height="2.5rem"
-                borderRadius="25px"
-              ></p-skeleton>
-            </div>
-          </div>
-        }
-      } @else {
-        @for (article of recentArticles; track article.id) {
-          <div class="portfolio-item pointer">
-            @if (article.imagem) {
-              <img
-                [src]="article.imagem"
-                [alt]="article.titulo"
-                class="post-image"
-                loading="lazy"
-                decoding="async"
-              />
-            }
-            <h3>{{ article.titulo }}</h3>
-            <!-- Truncate content or use subtitle logic if needed. -->
-            <p class="description">
-              {{ article.subtitulo || article.conteudo.slice(0, 100) + "..." }}
-            </p>
-            <p class="source">Publicado em: {{ article.local_publicacao }}</p>
-
-            @if (article.link_externo) {
-              <a [href]="article.link_externo" target="_blank" class="read-more"
-                >Ler mais</a
-              >
-            }
-          </div>
-        }
-      }
+<!-- 2. ARTIGOS RECENTES (Grid Assimétrico 60/40 + Filtros) -->
+<section id="materias" class="section-editorial reveal">
+  <div class="section-header">
+    <div>
+      <span class="section-eyebrow">Ensaios &amp; Publicações</span>
+      <h2 class="section-title">Artigos Recentes</h2>
     </div>
-    <a routerLink="/artigos" class="btn btn-outline">Ver Todos os Artigos</a>
-  </div>
-</section>
 
-<section id="materiais" class="portfolio-section">
-  <div class="container">
-    <h2>Materiais</h2>
-    <p>
-      Acesse a página de materiais para encontrar e-books, artigos e outros
-      recursos para aprofundar seus conhecimentos.
-    </p>
-    <br />
-    <div class="portfolio-grid">
-      @if (isLoadingMaterials) {
-        @for (item of [1, 2]; track item) {
-          <div class="portfolio-item">
-            <p-skeleton
-              height="200px"
-              styleClass="mb-3"
-              borderRadius="8px"
-            ></p-skeleton>
-            <p-skeleton
-              width="70%"
-              height="1.5rem"
-              styleClass="mb-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="100%"
-              height="1rem"
-              styleClass="mb-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="50%"
-              height="0.9rem"
-              styleClass="mb-1"
-            ></p-skeleton>
-          </div>
-        }
-      } @else {
-        @for (material of recentMaterials; track material.id) {
-          <a class="portfolio-item pointer" routerLink="/materiais">
-            @if (material.image) {
-              <img
-                [src]="material.image"
-                [alt]="material.name"
-                class="post-image"
-                loading="lazy"
-                decoding="async"
-              />
-            }
-            <h3>{{ material.name }}</h3>
-            <p class="description">{{ material.description }}</p>
-            <span class="read-more">Ver Material</span>
-          </a>
-        }
-      }
-    </div>
-    <a routerLink="/materiais" class="btn btn-outline">Ver Todos Materiais</a>
-  </div>
-</section>
-
-<section id="projetos" class="portfolio-section">
-  <div class="container">
-    <h2>Projetos Acadêmicos e Pessoais</h2>
-    <div class="portfolio-grid">
-      @if (isLoadingProjects) {
-        @for (item of [1, 2]; track item) {
-          <div class="portfolio-item">
-            <p-skeleton
-              height="200px"
-              styleClass="mb-3"
-              borderRadius="8px"
-            ></p-skeleton>
-            <p-skeleton
-              width="70%"
-              height="1.5rem"
-              styleClass="mb-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="100%"
-              height="1rem"
-              styleClass="mb-2"
-            ></p-skeleton>
-            <div class="mt-auto">
-              <p-skeleton
-                width="120px"
-                height="2.5rem"
-                borderRadius="25px"
-              ></p-skeleton>
-            </div>
-          </div>
-        }
-      } @else {
-        @for (project of recentProjects; track project.id) {
-          <a class="portfolio-item pointer" [routerLink]="['/projetos', project.slug]">
-            @if (project.imagem) {
-              <img
-                [src]="project.imagem"
-                [alt]="project.titulo"
-                class="post-image"
-                loading="lazy"
-                decoding="async"
-              />
-            }
-            <h3>{{ project.titulo }}</h3>
-            <p class="description">
-              {{ project.descricao.slice(0, 150) + "..." }}
-            </p>
-            <span class="read-more">Ver Detalhes</span>
-          </a>
-        }
-      }
-    </div>
-    <a routerLink="/projetos" class="btn btn-outline">Ver Todos os Projetos</a>
-  </div>
-</section>
-
-@if (isLoadingPosts || recentPosts.length > 0) {
-  <section id="blog" class="portfolio-section">
-    <div class="container">
-      <h2>Blog</h2>
-      <div class="portfolio-grid">
-        @if (isLoadingPosts) {
-          @for (item of [1, 2]; track item) {
-            <div class="portfolio-item">
-              <p-skeleton
-                height="200px"
-                styleClass="mb-3"
-                borderRadius="8px"
-              ></p-skeleton>
-              <p-skeleton
-                width="70%"
-                height="1.5rem"
-                styleClass="mb-2"
-              ></p-skeleton>
-              <p-skeleton
-                width="80%"
-                height="1rem"
-                styleClass="mb-2"
-              ></p-skeleton>
-              <p-skeleton
-                width="40%"
-                height="0.9rem"
-                styleClass="mb-1"
-              ></p-skeleton>
-            </div>
-          }
-        } @else {
-          @for (post of recentPosts; track post.slug) {
-            <a
-              class="portfolio-item pointer"
-              [routerLink]="['/post', post.slug]"
-            >
-              @if (post.image) {
-                <img [src]="post.image" [alt]="post.title" class="post-image" loading="lazy" decoding="async" />
-              }
-              <h3>{{ post.title }}</h3>
-              <p class="description">{{ post.subtitle }}</p>
-              <span class="read-more">Ler mais</span>
-            </a>
-          }
+    @if (!isLoadingArticles && !articlesError && publicationFilters.length > 1) {
+      <div class="filter-pills" role="group" aria-label="Filtrar artigos por publicação">
+        @for (pub of publicationFilters; track pub) {
+          <button
+            type="button"
+            [attr.aria-pressed]="selectedPublication === pub"
+            class="filter-pill"
+            [class.is-active]="selectedPublication === pub"
+            (click)="selectPublication(pub)"
+          >
+            {{ pub }}
+          </button>
         }
       </div>
-      <a routerLink="/blog" class="btn">Ver Todos os Posts</a>
+    }
+  </div>
+
+  @if (isLoadingArticles) {
+    <div class="articles-asymmetric">
+      <div class="skeleton-card">
+        <p-skeleton height="280px" borderRadius="24px" styleClass="mb-2"></p-skeleton>
+        <p-skeleton width="40%" height="1rem" styleClass="mb-1"></p-skeleton>
+        <p-skeleton width="85%" height="2rem" styleClass="mb-1"></p-skeleton>
+        <p-skeleton width="70%" height="1rem"></p-skeleton>
+      </div>
+      <div class="articles-list-col">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="article-list-skeleton">
+            <p-skeleton width="35%" height="0.8rem" styleClass="mb-1"></p-skeleton>
+            <p-skeleton width="90%" height="1.5rem" styleClass="mb-1"></p-skeleton>
+            <p-skeleton width="30%" height="0.8rem"></p-skeleton>
+          </div>
+        }
+      </div>
     </div>
+  } @else if (articlesError) {
+    <div class="state-box">
+      <p>Não foi possível carregar os artigos no momento.</p>
+      <button type="button" class="btn btn-outline" (click)="loadArticles()">Tentar novamente</button>
+    </div>
+  } @else if (filteredArticles.length === 0) {
+    <div class="state-box">
+      <p>Nenhum artigo publicado ainda nesta seleção.</p>
+      <a routerLink="/artigos" class="btn btn-outline">Explorar acervo de artigos</a>
+    </div>
+  } @else {
+    <div class="articles-asymmetric">
+      @if (filteredArticles[0]; as featured) {
+        <article class="featured-article">
+          <button type="button" class="featured-article-btn" (click)="openArticleModal(featured)">
+            <div class="featured-article-media">
+              <img
+                [src]="featured.imagem || 'assets/Imagens/banner-jornalismo-maria-izabela.webp'"
+                [alt]="featured.titulo"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="corner-notch-br">
+                <div class="notch-bottom-right notch-pad-br">
+                  <span class="read-badge">
+                    <span>{{ calculateReadTime(featured.conteudo) }}</span>
+                    <span class="read-badge-icon" aria-hidden="true">↗</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="article-meta-line">
+              <span class="meta-accent">{{ featured.local_publicacao || 'Editorial' }}</span>
+              <span aria-hidden="true">•</span>
+              <span>{{ featured.data_publicacao }}</span>
+            </div>
+            <h3 class="featured-article-title">{{ featured.titulo }}</h3>
+            <p class="featured-article-summary">
+              {{ featured.subtitulo || (featured.conteudo | slice: 0:155) + '...' }}
+            </p>
+          </button>
+        </article>
+      }
+
+      <div class="articles-list-col">
+        <div class="list-header">
+          <span class="list-header-label">Mais leituras</span>
+          <span class="list-header-count">
+            {{ filteredArticles.length > 1 ? filteredArticles.length - 1 + ' texto(s)' : 'Destaque' }}
+          </span>
+        </div>
+
+        @if (filteredArticles.length > 1) {
+          <div class="articles-list">
+            @for (article of filteredArticles.slice(1); track article.id) {
+              <article class="article-list-item">
+                <button type="button" class="article-list-btn" (click)="openArticleModal(article)">
+                  <div>
+                    <div class="article-meta-line">
+                      <span class="meta-accent">{{ article.local_publicacao || 'Editorial' }}</span>
+                      <span aria-hidden="true">•</span>
+                      <span>{{ article.data_publicacao }}</span>
+                    </div>
+                    <h4 class="article-list-title">{{ article.titulo }}</h4>
+                    <span class="article-readtime">Tempo de leitura: {{ calculateReadTime(article.conteudo) }}</span>
+                  </div>
+                  <span class="circle-arrow" aria-hidden="true">↗</span>
+                </button>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="list-empty-hint">
+            Você está vendo o artigo em destaque. <a routerLink="/artigos" class="inline-link">Ver todos os artigos →</a>
+          </p>
+        }
+
+        <div class="section-more-link">
+          <a routerLink="/artigos" class="btn btn-outline">Ver Todos os Artigos</a>
+        </div>
+      </div>
+    </div>
+  }
+</section>
+
+<!-- 3. MATERIAIS DE ESTUDO (Vitrine Tátil 3 Colunas) -->
+<section id="materiais" class="section-editorial reveal">
+  <div class="section-header">
+    <div>
+      <span class="section-eyebrow">Biblioteca &amp; Acervo</span>
+      <h2 class="section-title">Materiais de Estudo</h2>
+    </div>
+    <p class="section-lead">
+      Guias, cadernos de pesquisa e e-books produzidos para apoiar comunicadores, estudantes e leitores em busca de profundidade.
+    </p>
+  </div>
+
+  @if (isLoadingMaterials) {
+    <div class="materials-grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="material-card">
+          <p-skeleton height="176px" borderRadius="16px" styleClass="mb-2"></p-skeleton>
+          <p-skeleton width="75%" height="1.5rem" styleClass="mb-1"></p-skeleton>
+          <p-skeleton width="100%" height="1rem"></p-skeleton>
+        </div>
+      }
+    </div>
+  } @else if (materialsError) {
+    <div class="state-box">
+      <p>Não foi possível carregar os materiais no momento.</p>
+      <button type="button" class="btn btn-outline" (click)="loadMaterials()">Tentar novamente</button>
+    </div>
+  } @else if (recentMaterials.length === 0) {
+    <div class="state-box">
+      <p>Nenhum material disponível ainda.</p>
+      <a routerLink="/materiais" class="btn btn-outline">Ir para Materiais</a>
+    </div>
+  } @else {
+    <div class="materials-grid">
+      @for (material of recentMaterials; track material.id; let idx = $index) {
+        <article class="material-card">
+          <div>
+            <div class="material-card-top">
+              <span class="material-badge">{{ material.type === 'gratuito' ? 'Gratuito' : 'Material' }}</span>
+              <span class="material-cat">{{ material.category }}</span>
+            </div>
+
+            <div class="book-mockup" [class.book-mockup--light]="idx === 1" [class.book-mockup--plum]="idx === 2">
+              <div class="book-spine" aria-hidden="true"></div>
+              @if (material.image) {
+                <img
+                  [src]="material.image"
+                  [alt]="material.name"
+                  class="book-mockup-img"
+                  loading="lazy"
+                  decoding="async"
+                />
+              } @else {
+                <div class="book-mockup-top">
+                  <span class="book-code">Caderno 0{{ idx + 1 }}</span>
+                  <span class="book-mi">MI</span>
+                </div>
+                <p class="book-mockup-title">{{ material.name }}</p>
+              }
+            </div>
+
+            <h3 class="material-title">{{ material.name }}</h3>
+            <p class="material-desc">{{ material.description }}</p>
+          </div>
+
+          <div class="corner-notch-br">
+            <div class="notch-bottom-right notch-pad-br">
+              <a routerLink="/materiais" class="notch-pill-btn">
+                <span>Acessar</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- 4. PROJETOS EM DESTAQUE (Seção Escura #1D1620) -->
+<section id="projetos" class="dark-section-wrapper reveal">
+  <div class="notch-dark dark-section">
+    <div class="dark-section__inner">
+      <div class="section-header section-header--dark">
+        <div>
+          <span class="section-eyebrow section-eyebrow--light">Curadoria &amp; Produção</span>
+          <h2 class="section-title section-title--light">Projetos em Destaque</h2>
+        </div>
+        <p class="section-lead section-lead--light">
+          Iniciativas autorais e colaborações em audiovisual, pesquisa acadêmica e jornalismo cultural.
+        </p>
+      </div>
+
+      @if (isLoadingProjects) {
+        <div class="projects-bento">
+          <div class="project-card project-card--hero">
+            <p-skeleton height="300px" borderRadius="20px"></p-skeleton>
+          </div>
+        </div>
+      } @else if (projectsError) {
+        <div class="state-box state-box--dark">
+          <p>Não foi possível carregar os projetos no momento.</p>
+          <button type="button" class="btn btn-outline" (click)="loadProjects()">Tentar novamente</button>
+        </div>
+      } @else {
+        <div class="projects-bento">
+          <!-- Projeto Principal (12 colunas) -->
+          <article class="project-card project-card--hero">
+            <div class="project-hero-grid">
+              <div class="project-media project-media--hero">
+                <img
+                  [src]="recentProjects[0]?.imagem || 'assets/Imagens/banner-jornalismo-maria-izabela.webp'"
+                  [alt]="featuredProject.title"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div class="project-tags">
+                  <span class="glass-tag">{{ recentProjects[0]?.data_realizacao || '2026' }} • Pesquisa &amp; Produção</span>
+                </div>
+                <div class="corner-notch-br">
+                  <div class="notch-bottom-right notch-pad-br">
+                    <a [routerLink]="featuredProject.link" class="notch-pill-btn notch-pill-btn--light">
+                      <span>Explorar projeto</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="project-hero-body">
+                <span class="project-kicker">Projeto Principal</span>
+                <h3 class="project-title project-title--lg">{{ featuredProject.title }}</h3>
+                <p class="project-desc">{{ featuredProject.description | slice: 0:220 }}{{ featuredProject.description.length > 220 ? '...' : '' }}</p>
+                <div class="project-footer-links">
+                  <a routerLink="/projeto-tcc" class="inline-link-light">Ver Pesquisa TCC →</a>
+                  <a routerLink="/projetos" class="inline-link-light">Todos os Projetos →</a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Projetos Secundários (6 + 6 colunas) -->
+          @for (project of recentProjects.slice(1, 3); track project.id) {
+            <article class="project-card project-card--sub">
+              <div class="project-media project-media--sub">
+                <img
+                  [src]="project.imagem || 'assets/Imagens/hero-classic-neutral.webp'"
+                  [alt]="project.titulo"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div class="project-tags">
+                  <span class="glass-tag">{{ project.data_realizacao }} • {{ project.tipo }}</span>
+                </div>
+                <div class="corner-notch-br">
+                  <div class="notch-bottom-right notch-pad-br">
+                    <a [routerLink]="project.slug ? ['/projetos', project.slug] : ['/projetos']" class="notch-pill-btn notch-pill-btn--dark">
+                      <span>Explorar projeto</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <div class="project-sub-body">
+                <h3 class="project-title">{{ project.titulo }}</h3>
+                <p class="project-desc">{{ project.descricao | slice: 0:150 }}{{ project.descricao.length > 150 ? '...' : '' }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 5. BLOG / ENSAIOS (Preservação sem Regressão) -->
+@if (isLoadingPosts || recentPosts.length > 0) {
+  <section id="blog" class="section-editorial reveal">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">Crônicas &amp; Reflexões</span>
+        <h2 class="section-title">Blog</h2>
+      </div>
+      <a routerLink="/blog" class="btn btn-outline">Ver Todos os Posts</a>
+    </div>
+
+    @if (isLoadingPosts) {
+      <div class="blog-grid">
+        @for (i of [1, 2]; track i) {
+          <div class="blog-card">
+            <p-skeleton height="200px" borderRadius="16px" styleClass="mb-2"></p-skeleton>
+            <p-skeleton width="70%" height="1.5rem"></p-skeleton>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="blog-grid">
+        @for (post of recentPosts; track post.slug) {
+          <a [routerLink]="['/post', post.slug]" class="blog-card">
+            @if (post.image) {
+              <img [src]="post.image" [alt]="post.title" class="blog-card-img" loading="lazy" decoding="async" />
+            }
+            <h3 class="blog-card-title">{{ post.title }}</h3>
+            <p class="blog-card-sub">{{ post.subtitle }}</p>
+            <span class="blog-card-link">Ler ensaio →</span>
+          </a>
+        }
+      </div>
+    }
   </section>
 }
 
-<section id="sobre-mim" class="about-section">
-  <div class="container">
-    <div class="about-grid">
-      <div class="about-image">
-        <img src="assets/Imagens/mariaizabela.webp" alt="Maria Izabela - Perfil Editorial" class="portrait-image" width="899" height="1599" loading="lazy" decoding="async">
-      </div>
-      <div class="about-content">
-        <h4 class="about-subtitle">Sobre Mim</h4>
-        <h2 class="about-title">Maria Izabela Araújo</h2>
-        <h3 class="about-subtitle">Teóloga e Graduanda em Jornalismo.</h3>
-        <div class="about-text">
-          <p>
-            Dedicada à produção de conteúdo, escrita criativa e ao estudo das humanidades. 
-            Minha trajetória une o olhar reflexivo da teologia à prática comunicacional do jornalismo, 
-            com foco em clareza, ética e inovação digital.
-          </p>
-          
-          <div class="about-actions">
-            <p-button (onClick)="showCertifications()" label="Certificações & Formação" icon="pi pi-id-card" styleClass="p-button-outlined"></p-button>
+<!-- 6. SOBRE MIM (Retrato Editorial + Manifesto + 3 Pilares + Modal Lattes) -->
+<section id="sobre-mim" class="section-editorial reveal">
+  <div class="about-editorial-grid">
+    <div class="about-portrait-wrap">
+      <div class="about-portrait-card">
+        <img
+          src="assets/Imagens/mariaizabela.webp"
+          alt="Retrato editorial de Maria Izabela em ambiente iluminado"
+          width="899"
+          height="1599"
+          loading="lazy"
+          decoding="async"
+        />
+        <div class="corner-notch-bl">
+          <div class="notch-bottom-left notch-pad-bl">
+            <span class="about-tag">Comunicação • Pesquisa • Escrita</span>
           </div>
         </div>
       </div>
     </div>
+
+    <div class="about-manifesto">
+      <span class="section-eyebrow">Sobre Mim</span>
+      <h2 class="about-headline">Escrever para esclarecer, comunicar para conectar.</h2>
+
+      <div class="about-paragraphs">
+        <p>
+          Sou jornalista, comunicadora e pesquisadora na área de teologia. Meu trabalho nasce do desejo de aproximar o rigor da pesquisa acadêmica de uma linguagem acessível, sensível e comprometida com a verdade.
+        </p>
+        <p>
+          Ao longo dos últimos anos, venho atuando na produção de reportagens, roteiros audiovisuais, curadoria editorial e materiais de estudo que ajudam pessoas e instituições a comunicarem com mais profundidade, clareza e propósito.
+        </p>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-item">
+          <span class="pillar-title">Jornalismo</span>
+          <p class="pillar-desc">Apuração responsável, reportagens especiais e análise crítica da cultura e da mídia.</p>
+        </div>
+        <div class="pillar-item">
+          <span class="pillar-title">Produção Editorial</span>
+          <p class="pillar-desc">Roteiros, curadoria de publicações, newsletters e direção de conteúdo autoral.</p>
+        </div>
+        <div class="pillar-item">
+          <span class="pillar-title">Pesquisa Teológica</span>
+          <p class="pillar-desc">Estudos interdisciplinares conectando teologia pública, ética e narrativa contemporânea.</p>
+        </div>
+      </div>
+
+      <div class="about-cta">
+        <button type="button" class="btn btn-outline" (click)="showCertifications()">
+          Certificações &amp; Formação (Lattes)
+        </button>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- Modal de Certificações (Lattes) -->
-<p-dialog 
-  [(visible)]="isCertificationsModalVisible" 
-  [modal]="true" 
-  [header]="'Currículo e Certificações'" 
-  [draggable]="false" 
+<!-- 7. CONTATO (Bento Card #F3ECF4) -->
+<section id="contato" class="section-editorial section-editorial--compact reveal">
+  <div class="contact-bento">
+    <div class="contact-bento-grid">
+      <div class="contact-info-col">
+        <div>
+          <span class="section-eyebrow">Contato</span>
+          <h2 class="contact-headline">Vamos conversar sobre o próximo projeto?</h2>
+          <p class="contact-desc">
+            Aberta para convites de palestras, redação editorial, consultoria de conteúdo, entrevistas e parcerias acadêmicas ou midiáticas.
+          </p>
+
+          <div class="email-copy-box">
+            <div class="email-copy-text">
+              <span class="email-copy-label">E-mail direto</span>
+              <span class="email-copy-value">{{ contactEmail }}</span>
+            </div>
+            <button type="button" class="copy-btn" (click)="copyEmail()">
+              {{ emailCopied ? 'Copiado! ✓' : 'Copiar' }}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span class="social-label">Redes &amp; Canais</span>
+          <div class="social-pills">
+            <a
+              href="https://www.linkedin.com/in/maria-izabela-ara%C3%BAjo-32332a186/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-pill"
+            >
+              LinkedIn ↗
+            </a>
+            <a
+              [href]="lattesData.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-pill"
+            >
+              Currículo Lattes ↗
+            </a>
+            <a routerLink="/contato" class="social-pill">Página de Contato ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="contact-form-col">
+        <form [formGroup]="contactForm" (ngSubmit)="onSubmitContact()" class="home-contact-form" novalidate>
+          <div class="form-row-2">
+            <div>
+              <label for="home-nome" class="form-label">Seu nome</label>
+              <input
+                id="home-nome"
+                type="text"
+                formControlName="nome"
+                placeholder="Como posso te chamar?"
+                class="form-input"
+              />
+            </div>
+            <div>
+              <label for="home-email" class="form-label">Seu e-mail</label>
+              <input
+                id="home-email"
+                type="email"
+                formControlName="email"
+                placeholder="voce@exemplo.com"
+                class="form-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span class="form-label">Assunto</span>
+            <div class="subject-pills" role="group" aria-label="Assunto do contato">
+              @for (subject of subjectOptions; track subject) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="selectedSubject === subject"
+                  class="subject-pill"
+                  [class.is-active]="selectedSubject === subject"
+                  (click)="selectSubject(subject)"
+                >
+                  {{ subject }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div>
+            <label for="home-mensagem" class="form-label">Mensagem</label>
+            <textarea
+              id="home-mensagem"
+              rows="4"
+              formControlName="mensagem"
+              placeholder="Conte um pouco sobre sua ideia, evento ou projeto..."
+              class="form-input form-textarea"
+            ></textarea>
+          </div>
+
+          @if (contactFeedback) {
+            <div
+              role="status"
+              aria-live="polite"
+              class="form-feedback"
+              [class.is-error]="contactFeedback.type === 'error'"
+            >
+              {{ contactFeedback.text }}
+            </div>
+          }
+
+          <div class="corner-notch-br">
+            <div class="notch-bottom-right notch-pad-br-lg">
+              <button
+                type="submit"
+                class="btn"
+                [disabled]="isSubmittingContact"
+                [attr.aria-busy]="isSubmittingContact"
+              >
+                <span>{{ isSubmittingContact ? 'Enviando...' : 'Enviar Mensagem' }}</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL EDITORIAL DE PRÉVIA DE ARTIGO -->
+<p-dialog
+  [(visible)]="isArticleModalVisible"
+  [modal]="true"
+  [draggable]="false"
   [resizable]="false"
-  [breakpoints]="{ '960px': '75vw', '641px': '90vw' }"
+  [header]="selectedArticle?.local_publicacao || 'Artigo'"
+  [breakpoints]="{ '960px': '80vw', '641px': '94vw' }"
+  [style]="{ width: '44rem', maxWidth: '94vw' }"
+>
+  @if (selectedArticle; as art) {
+    <div class="article-modal-body">
+      <div class="article-meta-line">
+        <span class="meta-accent">{{ art.local_publicacao || 'Editorial' }}</span>
+        <span aria-hidden="true">•</span>
+        <span>{{ art.data_publicacao }}</span>
+        <span aria-hidden="true">•</span>
+        <span>{{ calculateReadTime(art.conteudo) }} de leitura</span>
+      </div>
+      <h3 class="article-modal-title">{{ art.titulo }}</h3>
+      @if (art.imagem) {
+        <img [src]="art.imagem" [alt]="art.titulo" class="article-modal-img" />
+      }
+      <div class="content-rich-text" [innerHTML]="art.conteudo"></div>
+      <div class="article-modal-footer">
+        <span class="article-modal-author">Escrito por <strong>Maria Izabela</strong></span>
+        @if (art.link_externo) {
+          <a [href]="art.link_externo" target="_blank" rel="noopener noreferrer" class="btn">
+            Ler publicação completa ↗
+          </a>
+        } @else {
+          <button type="button" class="btn" (click)="closeArticleModal()">Concluir prévia</button>
+        }
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- MODAL DE CERTIFICAÇÕES (Lattes) -->
+<p-dialog
+  [(visible)]="isCertificationsModalVisible"
+  [modal]="true"
+  [header]="'Currículo e Certificações'"
+  [draggable]="false"
+  [resizable]="false"
+  [breakpoints]="{ '960px': '75vw', '641px': '92vw' }"
   [style]="{ width: '60vw' }"
   styleClass="lattes-modal"
 >
@@ -295,19 +704,19 @@
         <h3>{{ lattesData.nome }}</h3>
         <p class="lattes-id">ID Lattes: <span>{{ lattesData.id }}</span></p>
       </div>
-      <a [href]="lattesData.url" target="_blank" class="btn-lattes">
-        <i class="pi pi-external-link"></i> Abrir Lattes Oficial
+      <a [href]="lattesData.url" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+        Abrir Lattes Oficial ↗
       </a>
     </div>
 
     <div class="lattes-section">
-      <h4><i class="pi pi-book"></i> Resumo Profissional</h4>
+      <h4>Resumo Profissional</h4>
       <p class="resumo">{{ lattesData.resumo }}</p>
     </div>
 
     <div class="lattes-grid">
       <div class="lattes-col">
-        <h4><i class="pi pi-graduation-cap"></i> Formação Acadêmica</h4>
+        <h4>Formação Acadêmica</h4>
         <div class="lattes-list">
           @for (item of lattesData.formacao; track item.curso) {
             <div class="lattes-item">
@@ -322,7 +731,7 @@
       </div>
 
       <div class="lattes-col">
-        <h4><i class="pi pi-verified"></i> Cursos & Extensões</h4>
+        <h4>Cursos &amp; Extensões</h4>
         <div class="lattes-list scrollable">
           @for (item of lattesData.complementar; track item.curso) {
             <div class="lattes-item">
@@ -339,20 +748,13 @@
   </div>
 </p-dialog>
 
-<section id="contato" class="contact-section">
-  <div class="container">
-    <h2>Contato</h2>
-    <p>
-      Entre em contato para oportunidades de trabalho, colaborações ou para uma
-      conversa.
-    </p>
-    <div class="contact-links">
-      <a routerLink="/contato">contato@mariaizabela.com.br</a>
-      <a
-        href="https://www.linkedin.com/in/maria-izabela-ara%C3%BAjo-32332a186/"
-        target="_blank"
-        >LinkedIn</a
-      >
-    </div>
-  </div>
-</section>
+<!-- TOAST DE NOTIFICAÇÃO -->
+<div
+  role="status"
+  aria-live="polite"
+  class="editorial-toast"
+  [class.is-visible]="isToastVisible"
+>
+  <span class="toast-dot" aria-hidden="true"></span>
+  <span>{{ toastMessage }}</span>
+</div>

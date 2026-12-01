@@ -16,7 +16,6 @@ import { getAnalytics, provideAnalytics, ScreenTrackingService, UserTrackingServ
 import { routes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
 import Lara from '@primeuix/themes/lara';
 import { definePreset } from '@primeuix/themes';
 import { environment } from '../environments/environment';
@@ -25,49 +24,49 @@ import { authInterceptor } from './interceptors/auth.interceptor';
 const MyPreset = definePreset(Lara, {
     semantic: {
         primary: {
-            50: '#f9fafb',
-            100: '#f3f4f6',
-            200: '#e5e7eb',
-            300: '#d1d5db',
-            400: '#9ca3af',
-            500: '#6b7280',
-            600: '#4b5563',
-            700: '#374151',
-            800: '#1f2937',
-            900: '#111827',
-            950: '#0b0f19'
+            50: '#FAF7FA',
+            100: '#F3ECF4',
+            200: '#E9D5EC',
+            300: '#D9C2DD',
+            400: '#9B7F98',
+            500: '#6B4E68',
+            600: '#463144',
+            700: '#352433',
+            800: '#2A1D29',
+            900: '#231922',
+            950: '#1D1620'
         },
         colorScheme: {
             light: {
                 surface: {
                     0: '#ffffff',
-                    50: '#f9fafb',
-                    100: '#f3f4f6',
-                    200: '#e5e7eb',
-                    300: '#d1d5db',
-                    400: '#9ca3af',
-                    500: '#6b7280',
-                    600: '#4b5563',
-                    700: '#374151',
-                    800: '#1f2937',
-                    900: '#111827',
-                    950: '#0b0f19'
+                    50: '#FAF7FA',
+                    100: '#F3ECF4',
+                    200: '#E9D5EC',
+                    300: '#D9C2DD',
+                    400: '#9B7F98',
+                    500: '#625360',
+                    600: '#463144',
+                    700: '#352433',
+                    800: '#231922',
+                    900: '#1D1620',
+                    950: '#140F16'
                 }
             },
             dark: {
                 surface: {
-                     0: '#ffffff',
-                    50: '#f9fafb',
-                    100: '#f3f4f6',
-                    200: '#e5e7eb',
-                    300: '#d1d5db',
-                    400: '#9ca3af',
-                    500: '#6b7280',
-                    600: '#4b5563',
-                    700: '#374151',
-                    800: '#1f2937',
-                    900: '#111827',
-                    950: '#0b0f19'
+                    0: '#ffffff',
+                    50: '#FAF7FA',
+                    100: '#F3ECF4',
+                    200: '#E9D5EC',
+                    300: '#D9C2DD',
+                    400: '#9B7F98',
+                    500: '#625360',
+                    600: '#463144',
+                    700: '#352433',
+                    800: '#231922',
+                    900: '#1D1620',
+                    950: '#140F16'
                 }
             }
         }

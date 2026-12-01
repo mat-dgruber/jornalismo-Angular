@@ -1,5 +1,34 @@
-<footer class="footer">
-  <div class="container">
-    <p>&copy; {{ currentYear }} <span class="accent">Maria Izabela</span>. Todos os direitos reservados.</p>
+<footer class="site-footer">
+  <div class="site-footer__top">
+    <a routerLink="/" class="footer-brand" aria-label="Maria Izabela — início">
+      <img
+        src="assets/Imagens/Mabelaaaa-logo-transparente.webp"
+        alt="Maria Izabela"
+        class="brand-logo-img brand-logo-img--footer"
+        width="975"
+        height="814"
+        decoding="async"
+      />
+      <div class="footer-brand__text">
+        <span class="footer-brand__name">Maria Izabela</span>
+        <span class="footer-brand__tagline">Jornalismo • Comunicação • Teologia</span>
+      </div>
+    </a>
+
+    <nav aria-label="Navegação do rodapé" class="footer-nav">
+      <a routerLink="/artigos" class="footer-nav__link">Artigos</a>
+      <a routerLink="/materiais" class="footer-nav__link">Materiais</a>
+      <a routerLink="/projetos" class="footer-nav__link">Projetos</a>
+      <a routerLink="/blog" class="footer-nav__link">Blog</a>
+      <a routerLink="/contato" class="footer-nav__link">Contato</a>
+    </nav>
+  </div>
+
+  <div class="site-footer__bottom">
+    <p class="footer-copy">© {{ currentYear }} Maria Izabela. Todos os direitos reservados.</p>
+    <button type="button" class="back-to-top" (click)="scrollToTop()">
+      <span>Voltar ao topo</span>
+      <span aria-hidden="true">↑</span>
+    </button>
   </div>
 </footer>

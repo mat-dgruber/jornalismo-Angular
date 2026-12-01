@@ -1,76 +1,64 @@
-<header class="header">
-  <div class="container">
-    <h1 class="logo">
-      <a routerLink="/" aria-label="Maria Izabela — início">
-        <img
-          src="assets/Imagens/Mabelaaaa-logo-transparente.webp"
-          alt="Maria Izabela"
-          class="logo-img"
-          width="975"
-          height="814"
-          decoding="async"
-        />
-      </a>
-    </h1>
-    <nav class="navbar">
-      <button
-        class="menu-toggle"
-        (click)="toggleMenu()"
-        [attr.aria-expanded]="isMenuOpen"
-        [attr.aria-label]="isMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'"
-      >
-        {{ isMenuOpen ? '✕' : '☰' }}
-      </button>
-      <div class="nav-backdrop" [class.active]="isMenuOpen" (click)="closeMenu()"></div>
-      <ul class="nav-links" [class.active]="isMenuOpen">
-        @if (isHomePage()) {
-          <li><a href="#materias" (click)="closeMenu()">Artigos</a></li>
-          <li><a href="#materiais" (click)="closeMenu()">Materiais</a></li>
-          <li><a href="#projetos" (click)="closeMenu()">Projetos</a></li>
-          <li><a href="#contato" (click)="closeMenu()">Contato</a></li>
-        } @else {
-          <li>
-            <a
-              [routerLink]="'/artigos'"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-              >Artigos</a
-            >
-          </li>
-          <li>
-            <a
-              [routerLink]="'/blog'"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-              >Blog</a
-            >
-          </li>
-          <li>
-            <a
-              [routerLink]="'/materiais'"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-              >Materiais</a
-            >
-          </li>
-          <li>
-            <a
-              [routerLink]="'/projetos'"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-              >Projetos</a
-            >
-          </li>
-          <li>
-            <a
-              [routerLink]="'/contato'"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-              >Contato</a
-            >
-          </li>
-        }
-      </ul>
-    </nav>
+<header class="site-header" [class.site-header--home]="isHomePage()">
+  <div class="site-header__inner">
+    <a routerLink="/" class="brand-lockup" aria-label="Maria Izabela — início" (click)="closeMenu()">
+      <img
+        src="assets/Imagens/Mabelaaaa-logo-transparente.webp"
+        alt="Maria Izabela"
+        class="brand-logo-img"
+        width="975"
+        height="814"
+        decoding="async"
+      />
+      <span class="brand-name">Maria Izabela</span>
+    </a>
+
+    <!-- Desktop Navigation (shown on internal pages; Home desktop uses Hero top-center notch) -->
+    @if (!isHomePage()) {
+      <nav aria-label="Navegação principal" class="desktop-nav">
+        <a routerLink="/artigos" routerLinkActive="is-active" class="nav-pill">Artigos</a>
+        <a routerLink="/blog" routerLinkActive="is-active" class="nav-pill">Blog</a>
+        <a routerLink="/materiais" routerLinkActive="is-active" class="nav-pill">Materiais</a>
+        <a routerLink="/projetos" routerLinkActive="is-active" class="nav-pill">Projetos</a>
+        <a routerLink="/contato" routerLinkActive="is-active" class="nav-pill nav-pill--cta">Contato</a>
+      </nav>
+    }
+
+    <!-- Mobile Menu Toggle (>= 44x44px touch target) -->
+    <button
+      type="button"
+      class="mobile-toggle"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="isMenuOpen"
+      [attr.aria-label]="isMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'"
+    >
+      @if (isMenuOpen) {
+        <svg class="toggle-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      } @else {
+        <svg class="toggle-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      }
+    </button>
   </div>
+
+  <!-- Mobile Dropdown Menu -->
+  @if (isMenuOpen) {
+    <nav aria-label="Menu móvel" class="mobile-menu">
+      @if (isHomePage()) {
+        <a href="#materias" class="mobile-link" (click)="closeMenu()">Artigos</a>
+        <a href="#materiais" class="mobile-link" (click)="closeMenu()">Materiais</a>
+        <a href="#projetos" class="mobile-link" (click)="closeMenu()">Projetos</a>
+        <a href="#sobre-mim" class="mobile-link" (click)="closeMenu()">Sobre Mim</a>
+        <a href="#contato" class="mobile-link mobile-link--cta" (click)="closeMenu()">Entre em Contato</a>
+      } @else {
+        <a routerLink="/artigos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Artigos</a>
+        <a routerLink="/blog" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Blog</a>
+        <a routerLink="/materiais" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Materiais</a>
+        <a routerLink="/projetos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Projetos</a>
+        <a routerLink="/contato" routerLinkActive="is-active" class="mobile-link mobile-link--cta" (click)="closeMenu()">Entre em Contato</a>
+      }
+    </nav>
+  }
 </header>
