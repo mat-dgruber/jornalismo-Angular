@@ -1,10 +1,40 @@
 # MARK: - Imports & Dependencies
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
+from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 from .models import Artigo
+
+
+class TestLivenessEndpoint(SimpleTestCase):
+    def test_livez_returns_200_and_ok_payload(self):
+        response = self.client.get('/livez')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json(), {"status": "ok"})
+
+
+class TestReadinessEndpoint(SimpleTestCase):
+    @patch('config.urls.connections')
+    def test_readyz_returns_503_when_database_is_unavailable(self, connections):
+        connections.__getitem__.return_value.ensure_connection.side_effect = Exception('offline')
+
+        response = self.client.get('/readyz')
+
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.json(), {"status": "not_ready"})
+
+    @patch('config.urls.connections')
+    def test_readyz_returns_200_when_database_is_available(self, connections):
+        response = self.client.get('/readyz')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json(), {"status": "ok"})
+
 
 # MARK: - Model Unit Tests
 class TestArtigoModel(APITestCase):

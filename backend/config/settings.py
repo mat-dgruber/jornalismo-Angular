@@ -118,7 +118,8 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny', # Default to public, lock down specific views
-    ]
+    ],
+    'EXCEPTION_HANDLER': 'config.exceptions.problem_details_exception_handler',
 }
 
 MIDDLEWARE = [
@@ -138,7 +139,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
