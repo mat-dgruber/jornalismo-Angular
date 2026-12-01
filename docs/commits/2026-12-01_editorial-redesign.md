@@ -18,3 +18,12 @@ Implementação do redesign editorial do portal **Maria Izabela | Comunicação,
 - `npm test -- --watch=false --browsers=ChromeHeadless`: `TOTAL: 141 SUCCESS`.
 - `npm run build` (SSG/Prerender): 7 rotas estáticas prerenderizadas, zero erros de budget.
 - `npm run security-audit`: 0 problemas encontrados.
+
+## Micro-Commits Adicionais (Infraestrutura, Backend, CI/CD, Docs e Harness)
+4. **`9b33500`** — `feat(backend): add problem details exception handler, health/usage tests, and docker setup`
+5. **`ad06cf3`** — `chore(frontend): update karma config, dependencies, playwright e2e, and seo artifacts`
+6. **`aab5172`** — `ci(workflows): update backend/frontend pipelines and add adr-lint/gitleaks workflows`
+7. **`d90ee54`** — `docs(architecture): add ADRs, domain specs, database schema, product PRD, and harness guides`
+8. **`chore(harness)`** — `chore(harness): configure multi-agent skills, hooks, and governance scripts`
+
+> **Nota de Testes Backend:** `manage.py test` executou 29 testes com 28 passes e 1 erro pré-existente (`test_criar_material_autenticado_retorna_201` por ausência de credenciais GCP/ADC no ambiente local para upload GCS).
