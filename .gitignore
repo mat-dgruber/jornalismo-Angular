@@ -31,3 +31,8 @@ __pycache__/
 venv/
 backend/.venv/
 .remember/
+# ai-guides: memória privada local, team/ versionada
+.claude/memory/*
+!.claude/memory/team/
+.gemini/memory/*
+!.gemini/memory/team/

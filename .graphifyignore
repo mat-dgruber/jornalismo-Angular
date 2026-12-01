@@ -19,3 +19,13 @@ venv/
 backend/.venv/
 .remember/
 .firebase/
+
+# ai-guides: exclusões canônicas (Regra de Ouro 1)
+docs/
+docs/ai/
+.agents/
+.claude/
+.gemini/
+.superpowers/
+*.md
+.worktrees/

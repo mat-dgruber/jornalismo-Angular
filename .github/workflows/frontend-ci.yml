@@ -38,10 +38,13 @@ jobs:
       - name: Install Dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Run Tests
         # Running tests in headless mode with no progress bar for cleaner logs
         # If tests fail frequently in CI, consider if they are necessary or need fixing
-        run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
+        run: npm run test:ci
 
       - name: Build
         # Build specifically for production to use environment.prod.ts
@@ -65,3 +68,35 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PORTFOLIO_JORNALISMO }}
           projectId: portfolio-jornalismo
           entryPoint: ./frontend
+
+  e2e:
+    runs-on: ubuntu-latest
+    if: hashFiles('frontend/playwright.config.*') != ''
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache node modules
+        uses: actions/cache@v4
+        with:
+          path: ./frontend/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
