@@ -1,50 +1,55 @@
-<div class="login-container">
+<main class="login-page">
   <div class="login-card">
-    <h1>Bem-vindo</h1>
-    <p>Faça login para gerenciar o conteúdo</p>
+    <div class="login-card-header">
+      <span class="section-eyebrow">Área Restrita</span>
+      <h1 class="login-title">Bem-vindo</h1>
+      <p class="login-subtitle">Faça login para gerenciar artigos, materiais e projetos.</p>
+    </div>
 
-    <form [formGroup]="loginForm" (ngSubmit)="loginEmail()" class="login-form">
-      <div class="form-group">
-        <label for="email">E-mail</label>
+    <form [formGroup]="loginForm" (ngSubmit)="loginEmail()" class="login-form" novalidate>
+      <div class="login-field">
+        <label for="email" class="form-label">E-mail</label>
         <input
-          pInputText
           id="email"
+          type="email"
           formControlName="email"
-          class="w-full"
+          class="form-input"
           placeholder="email@exemplo.com"
+          autocomplete="email"
         />
       </div>
 
-      <div class="form-group">
-        <label for="password">Senha</label>
-        <p-password
+      <div class="login-field">
+        <label for="password" class="form-label">Senha</label>
+        <input
           id="password"
+          type="password"
           formControlName="password"
-          [feedback]="false"
-          styleClass="w-full"
-          inputStyleClass="w-full"
+          class="form-input"
           placeholder="Sua senha"
-        ></p-password>
+          autocomplete="current-password"
+        />
       </div>
 
-      <p-button
-        label="Entrar"
+      @if (errorMessage) {
+        <div role="alert" class="form-feedback is-error">
+          {{ errorMessage }}
+        </div>
+      }
+
+      <button
         type="submit"
-        [disabled]="loginForm.invalid"
-        styleClass="w-full"
-      ></p-button>
+        class="btn login-submit-btn"
+        [disabled]="loginForm.invalid || isSubmitting"
+        [attr.aria-busy]="isSubmitting"
+      >
+        <span>{{ isSubmitting ? 'Entrando...' : 'Entrar' }}</span>
+        <span aria-hidden="true">→</span>
+      </button>
     </form>
 
-    <div class="divider">
-      <span>OU</span>
+    <div class="login-footer">
+      <a routerLink="/" class="inline-link">← Voltar ao portal</a>
     </div>
-
-    <p-button
-      label="Continuar com Google"
-      icon="pi pi-google"
-      (onClick)="loginGoogle()"
-      severity="secondary"
-      styleClass="w-full"
-    ></p-button>
   </div>
-</div>
+</main>

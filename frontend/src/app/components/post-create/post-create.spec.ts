@@ -27,7 +27,9 @@ describe('PostCreateComponent', () => {
 
   beforeEach(async () => {
     blogServiceSpy = jasmine.createSpyObj('BlogService', ['getUsers', 'getPost', 'createPost', 'updatePost']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    routerSpy = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree', 'serializeUrl'], { events: of() });
+    routerSpy.createUrlTree.and.returnValue({} as any);
+    routerSpy.serializeUrl.and.returnValue('');
 
     blogServiceSpy.getUsers.and.returnValue(of([{ id: 1, name: 'Admin' }]));
     blogServiceSpy.getPost.and.returnValue(of(mockPost));

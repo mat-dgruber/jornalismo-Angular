@@ -1,172 +1,104 @@
-.artigos-page {
-    padding: var(--space-2xl) 0;
-    min-height: 80vh;
+.editorial-page {
+  padding-top: clamp(6rem, 10vw, 8rem);
+  padding-bottom: clamp(4rem, 8vw, 6rem);
+  min-height: 80vh;
 }
 
-.page-header {
-    text-align: center;
-    max-width: 800px;
-    margin: 0 auto var(--space-2xl);
-}
-
-.page-title {
-    font-size: clamp(2.5rem, 6vw, 4.5rem);
-    margin-bottom: var(--space-sm);
-    color: var(--text-color);
-    letter-spacing: -0.04em;
-    line-height: 1;
-}
-
-.page-subtitle {
-    font-size: 1.2rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-    font-weight: 300;
+.editorial-page-header {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(70, 49, 68, 0.12);
 }
 
 .artigos-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    gap: var(--space-xl);
-    margin-bottom: var(--space-2xl);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 1.5rem;
+  margin-bottom: 3rem;
 }
 
 .artigo-card {
-    background: var(--bg-surface);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-aura);
-    transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
-    display: flex;
-    flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid rgba(70, 49, 68, 0.1);
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
 }
 
 .artigo-card:hover {
-    transform: translateY(-8px);
-    box-shadow: var(--shadow-hover);
+  transform: translateY(-4px);
+  border-color: rgba(70, 49, 68, 0.24);
+  box-shadow: var(--shadow-md);
 }
 
 .artigo-image-wrapper {
-    width: 100%;
-    height: 260px;
-    overflow: hidden;
-    background-color: var(--bg-surface-variant);
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: var(--lilac-soft);
 }
 
 .artigo-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: brightness(0.95) contrast(1.05);
-    transition: all 0.6s ease;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .artigo-card:hover .artigo-image {
-    transform: scale(1.04);
-    filter: brightness(1) contrast(1);
+  transform: scale(1.04);
 }
 
 .artigo-content {
-    padding: var(--space-xl);
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.artigo-source {
-    display: inline-block;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    margin-bottom: var(--space-xs);
-    color: var(--primary-color);
+  padding: 1.75rem;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .artigo-titulo {
-    font-family: var(--font-heading);
-    font-size: 1.6rem;
-    margin-bottom: var(--space-sm);
-    color: var(--text-color);
-    line-height: 1.25;
-    font-weight: 400;
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  margin: 0 0 0.65rem;
+  color: var(--ink);
+  line-height: 1.2;
+  font-weight: 500;
 }
 
 .artigo-descricao {
-    font-size: 0.95rem;
-    line-height: 1.6;
-    color: var(--text-muted);
-    margin-bottom: var(--space-md);
-    flex-grow: 1;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  margin: 0 0 1.25rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex-grow: 1;
+}
+
+.artigo-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(70, 49, 68, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .artigo-date {
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    margin-bottom: var(--space-md);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-weight: 500;
 }
 
-.artigo-actions {
-    margin-top: auto;
-}
-
-.btn-artigo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.85rem 1.5rem;
-    background-color: var(--primary-color);
-    color: var(--light-text-color) !important;
-    text-decoration: none;
-    border-radius: var(--radius-md);
-    font-weight: 700;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
-    min-height: 44px;
-}
-
-.btn-artigo:hover {
-    background-color: var(--primary-dark);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+.artigos-empty {
+  grid-column: 1 / -1;
 }
 
 .page-footer {
-    text-align: center;
-    margin-top: var(--space-xl);
-}
-
-@media (max-width: 768px) {
-    .artigos-page {
-        padding: var(--space-lg) 0;
-    }
-
-    .page-header {
-        margin-bottom: var(--space-lg);
-    }
-
-    .artigos-grid {
-        grid-template-columns: 1fr;
-        gap: var(--space-md);
-        margin-bottom: var(--space-lg);
-    }
-
-    .artigo-content {
-        padding: var(--space-md);
-    }
-
-    .artigo-image-wrapper {
-        height: 200px;
-    }
-
-    .artigo-titulo {
-        font-size: 1.35rem;
-    }
+  display: flex;
+  justify-content: center;
 }

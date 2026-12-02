@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.text import slugify
+from config.image_utils import convert_image_field_to_webp
 
 class Projeto(models.Model):
     TIPO_CHOICES = [
@@ -30,6 +31,7 @@ class Projeto(models.Model):
             while Projeto.objects.filter(slug=self.slug).exists():
                 self.slug = f"{original_slug}-{counter}"
                 counter += 1
+        convert_image_field_to_webp(self.imagem)
         super().save(*args, **kwargs)
 
     class Meta:

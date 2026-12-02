@@ -1,17 +1,15 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { BlogService } from '../../services/blog.service';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EditorModule } from 'primeng/editor';
 import { SelectModule } from 'primeng/select';
-import { InputText } from 'primeng/inputtext';
-import { Button } from 'primeng/button';
 
 @Component({
   selector: 'app-post-create',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, EditorModule, SelectModule, InputText, Button],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, EditorModule, SelectModule, RouterLink],
   templateUrl: './post-create.html',
   styleUrl: './post-create.css'
 })

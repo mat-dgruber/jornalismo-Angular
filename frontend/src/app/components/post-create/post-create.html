@@ -1,124 +1,133 @@
-<div class="container">
-  <h2>Nova Postagem</h2>
-
-  <form [formGroup]="postForm" (ngSubmit)="onSubmit()">
-    <div class="form-group">
-      <label for="title">Título</label>
-      <input
-        pInputText
-        id="title"
-        type="text"
-        formControlName="title"
-        placeholder="Título do Post"
-        class="w-full"
-      />
-      @if (postForm.get('title')?.invalid && postForm.get('title')?.touched) {
-      <small class="error">O título é obrigatório (mín. 5 letras).</small>
-      }
+<main class="admin-page admin-page--narrow">
+  <header class="admin-page-header">
+    <div>
+      <span class="section-eyebrow">Administração • Ensaios</span>
+      <h1 class="section-title">{{ isEditMode ? 'Editar Postagem' : 'Nova Postagem' }}</h1>
     </div>
-
-    <div class="form-group">
-      <label for="subtitle">Subtítulo</label>
-      <input
-        pInputText
-        id="subtitle"
-        type="text"
-        formControlName="subtitle"
-        placeholder="Resumo curto"
-        class="w-full"
-      />
+    <div class="admin-header-actions">
+      <a routerLink="/admin/posts" class="btn btn-outline">← Voltar</a>
     </div>
+  </header>
 
-    <div class="form-group">
-      <label for="author">Autor</label>
-      <p-select
-        [options]="users"
-        formControlName="author"
-        optionLabel="first_name"
-        optionValue="username"
-        placeholder="Selecione um autor"
-        class="w-full"
-      ></p-select>
-    </div>
-
-    <div class="form-group">
-      <label for="image">Imagem de Capa</label>
-      <div class="file-upload-wrapper">
+  <div class="admin-form-card">
+    <form [formGroup]="postForm" (ngSubmit)="onSubmit()" class="admin-form" novalidate>
+      <div>
+        <label for="title" class="form-label">Título</label>
         <input
-          id="image"
-          type="file"
-          (change)="onFileSelected($event)"
-          accept="image/*"
-          class="file-input"
+          id="title"
+          type="text"
+          formControlName="title"
+          placeholder="Título da postagem"
+          class="form-input"
         />
-        <div class="file-upload-button" (click)="fileInput.click()">
-          <i class="pi pi-upload"></i> Escolher Imagem
-        </div>
-        @if (selectedFile) {
-        <span class="file-name">{{ selectedFile.name }}</span>
-        } @else {
-        <span class="file-name">Nenhum arquivo selecionado</span>
+        @if (postForm.get('title')?.invalid && postForm.get('title')?.touched) {
+          <small class="form-feedback is-error" style="display: block; margin-top: 0.4rem">
+            O título é obrigatório (mín. 5 caracteres).
+          </small>
         }
       </div>
-      <!-- Hidden ref for click trigger -->
-      <input
-        #fileInput
-        type="file"
-        (change)="onFileSelected($event)"
-        accept="image/*"
-        style="display: none"
-      />
-    </div>
 
-    <div class="form-group">
-      <label for="content">Conteúdo</label>
-      <p-editor formControlName="content" [style]="{ height: '400px' }">
-        <p-header>
-          <span class="ql-formats">
-            <select class="ql-header">
-              <option value="1">Título 1</option>
-              <option value="2">Título 2</option>
-              <option value="3">Título 3</option>
-              <option selected>Normal</option>
-            </select>
-            <select class="ql-font"></select>
-          </span>
-          <span class="ql-formats">
-            <button class="ql-bold" aria-label="Negrito"></button>
-            <button class="ql-italic" aria-label="Itálico"></button>
-            <button class="ql-underline" aria-label="Sublinhado"></button>
-            <button class="ql-strike" aria-label="Tachado"></button>
-          </span>
-          <span class="ql-formats">
-            <select class="ql-color"></select>
-            <select class="ql-background"></select>
-          </span>
-          <span class="ql-formats">
-            <button class="ql-list" value="ordered" aria-label="Lista Ordenada"></button>
-            <button class="ql-list" value="bullet" aria-label="Lista com Marcadores"></button>
-            <select class="ql-align"></select>
-          </span>
-          <span class="ql-formats">
-            <button class="ql-link" aria-label="Inserir Link"></button>
-            <button class="ql-image" aria-label="Inserir Imagem"></button>
-            <button class="ql-video" aria-label="Inserir Vídeo"></button>
-            <button class="ql-blockquote" aria-label="Citação"></button>
-            <button class="ql-code-block" aria-label="Bloco de Código"></button>
-          </span>
-          <span class="ql-formats">
-            <button class="ql-clean" aria-label="Limpar Formatação"></button>
-          </span>
-        </p-header>
-      </p-editor>
-    </div>
+      <div class="admin-form-row">
+        <div>
+          <label for="subtitle" class="form-label">Subtítulo</label>
+          <input
+            id="subtitle"
+            type="text"
+            formControlName="subtitle"
+            placeholder="Resumo curto"
+            class="form-input"
+          />
+        </div>
 
-    <div class="form-actions">
-      <p-button
-        label="Publicar Post"
-        type="submit"
-        [disabled]="postForm.invalid"
-        styleClass="w-full"
-      ></p-button>
-    </div>
-  </form>
-</div>
+        <div>
+          <label for="author" class="form-label">Autor</label>
+          <p-select
+            inputId="author"
+            [options]="users"
+            formControlName="author"
+            optionLabel="first_name"
+            optionValue="username"
+            placeholder="Selecione um autor"
+            styleClass="w-full"
+          ></p-select>
+        </div>
+      </div>
+
+      <div>
+        <span class="form-label">Imagem de Capa</span>
+        <div class="admin-file-row">
+          <input
+            #fileInput
+            id="image"
+            type="file"
+            (change)="onFileSelected($event)"
+            accept="image/*"
+            class="admin-file-input"
+          />
+          <button type="button" class="admin-file-btn" (click)="fileInput.click()">
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            <span>Escolher Imagem</span>
+          </button>
+          <span class="admin-file-name">
+            {{ selectedFile ? selectedFile.name : 'Nenhum arquivo selecionado' }}
+          </span>
+        </div>
+
+        @if (currentImageUrl) {
+          <div>
+            <img [src]="currentImageUrl" alt="Capa atual" class="admin-preview-img" />
+          </div>
+        }
+      </div>
+
+      <div>
+        <span class="form-label">Conteúdo</span>
+        <p-editor formControlName="content" [style]="{ height: '380px' }">
+          <p-header>
+            <span class="ql-formats">
+              <select class="ql-header">
+                <option value="1">Título 1</option>
+                <option value="2">Título 2</option>
+                <option value="3">Título 3</option>
+                <option selected>Normal</option>
+              </select>
+              <select class="ql-font"></select>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-bold" aria-label="Negrito"></button>
+              <button class="ql-italic" aria-label="Itálico"></button>
+              <button class="ql-underline" aria-label="Sublinhado"></button>
+              <button class="ql-strike" aria-label="Tachado"></button>
+            </span>
+            <span class="ql-formats">
+              <select class="ql-color"></select>
+              <select class="ql-background"></select>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-list" value="ordered" aria-label="Lista Ordenada"></button>
+              <button class="ql-list" value="bullet" aria-label="Lista com Marcadores"></button>
+              <select class="ql-align"></select>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-link" aria-label="Inserir Link"></button>
+              <button class="ql-image" aria-label="Inserir Imagem"></button>
+              <button class="ql-video" aria-label="Inserir Vídeo"></button>
+              <button class="ql-blockquote" aria-label="Citação"></button>
+              <button class="ql-code-block" aria-label="Bloco de Código"></button>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-clean" aria-label="Limpar Formatação"></button>
+            </span>
+          </p-header>
+        </p-editor>
+      </div>
+
+      <div class="admin-form-footer">
+        <a routerLink="/admin/posts" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn" [disabled]="postForm.invalid">
+          {{ isEditMode ? 'Salvar Alterações' : 'Publicar Post' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</main>

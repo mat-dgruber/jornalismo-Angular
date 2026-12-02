@@ -13,8 +13,15 @@
 
     <!-- NOTCH TOPO CENTRAL (Desktop) -->
     <div class="hero-top-notch-wrap">
-      <nav aria-label="Navegação principal" class="notch-top-center hero-top-nav">
-        <a routerLink="/" class="hero-brand" aria-label="Maria Izabela — início">
+      <nav
+        aria-label="Navegação principal"
+        class="notch-top-center hero-top-nav"
+      >
+        <a
+          routerLink="/"
+          class="hero-brand"
+          aria-label="Maria Izabela — início"
+        >
           <img
             src="assets/Imagens/Mabelaaaa-logo-transparente.webp"
             alt="Maria Izabela"
@@ -29,7 +36,9 @@
           <a href="#materiais" class="hero-nav-pill">Materiais</a>
           <a href="#projetos" class="hero-nav-pill">Projetos</a>
           <a href="#sobre-mim" class="hero-nav-pill">Sobre</a>
-          <a href="#contato" class="hero-nav-pill hero-nav-pill--cta">Contato</a>
+          <a href="#contato" class="hero-nav-pill hero-nav-pill--cta"
+            >Contato</a
+          >
         </div>
       </nav>
     </div>
@@ -45,7 +54,10 @@
           >
             <div class="mini-article-thumb">
               <img
-                [src]="heroLatestArticle.imagem || 'assets/Imagens/banner-jornalismo-maria-izabela.webp'"
+                [src]="
+                  heroLatestArticle.imagem ||
+                  'assets/Imagens/banner-jornalismo-maria-izabela.webp'
+                "
                 [alt]="heroLatestArticle.titulo"
                 loading="lazy"
                 decoding="async"
@@ -94,9 +106,12 @@
       </div>
 
       <h1 class="hero-title">Maria Izabela</h1>
-      <p class="hero-subtitle">Explorando a intersecção entre jornalismo, verdade e teologia.</p>
+      <p class="hero-subtitle">
+        Explorando a intersecção entre jornalismo, verdade e teologia.
+      </p>
       <p class="hero-lead">
-        Unindo pesquisa acadêmica e narrativa midiática para comunicar o que realmente importa.
+        Unindo pesquisa acadêmica e narrativa midiática para comunicar o que
+        realmente importa.
       </p>
 
       <div class="hero-mobile-actions">
@@ -104,7 +119,9 @@
           <span>Ver Conteúdos</span>
           <span aria-hidden="true">→</span>
         </a>
-        <a href="#contato" class="btn btn-outline btn-primary-full">Entre em Contato</a>
+        <a href="#contato" class="btn btn-outline btn-primary-full"
+          >Entre em Contato</a
+        >
       </div>
     </div>
 
@@ -129,8 +146,14 @@
       <h2 class="section-title">Artigos Recentes</h2>
     </div>
 
-    @if (!isLoadingArticles && !articlesError && publicationFilters.length > 1) {
-      <div class="filter-pills" role="group" aria-label="Filtrar artigos por publicação">
+    @if (
+      !isLoadingArticles && !articlesError && publicationFilters.length > 1
+    ) {
+      <div
+        class="filter-pills"
+        role="group"
+        aria-label="Filtrar artigos por publicação"
+      >
         @for (pub of publicationFilters; track pub) {
           <button
             type="button"
@@ -149,7 +172,11 @@
   @if (isLoadingArticles) {
     <div class="articles-asymmetric">
       <div class="skeleton-card">
-        <p-skeleton height="280px" borderRadius="24px" styleClass="mb-2"></p-skeleton>
+        <p-skeleton
+          height="280px"
+          borderRadius="24px"
+          styleClass="mb-2"
+        ></p-skeleton>
         <p-skeleton width="40%" height="1rem" styleClass="mb-1"></p-skeleton>
         <p-skeleton width="85%" height="2rem" styleClass="mb-1"></p-skeleton>
         <p-skeleton width="70%" height="1rem"></p-skeleton>
@@ -157,8 +184,16 @@
       <div class="articles-list-col">
         @for (i of [1, 2, 3]; track i) {
           <div class="article-list-skeleton">
-            <p-skeleton width="35%" height="0.8rem" styleClass="mb-1"></p-skeleton>
-            <p-skeleton width="90%" height="1.5rem" styleClass="mb-1"></p-skeleton>
+            <p-skeleton
+              width="35%"
+              height="0.8rem"
+              styleClass="mb-1"
+            ></p-skeleton>
+            <p-skeleton
+              width="90%"
+              height="1.5rem"
+              styleClass="mb-1"
+            ></p-skeleton>
             <p-skeleton width="30%" height="0.8rem"></p-skeleton>
           </div>
         }
@@ -167,21 +202,32 @@
   } @else if (articlesError) {
     <div class="state-box">
       <p>Não foi possível carregar os artigos no momento.</p>
-      <button type="button" class="btn btn-outline" (click)="loadArticles()">Tentar novamente</button>
+      <button type="button" class="btn btn-outline" (click)="loadArticles()">
+        Tentar novamente
+      </button>
     </div>
   } @else if (filteredArticles.length === 0) {
     <div class="state-box">
       <p>Nenhum artigo publicado ainda nesta seleção.</p>
-      <a routerLink="/artigos" class="btn btn-outline">Explorar acervo de artigos</a>
+      <a routerLink="/artigos" class="btn btn-outline"
+        >Explorar acervo de artigos</a
+      >
     </div>
   } @else {
     <div class="articles-asymmetric">
       @if (filteredArticles[0]; as featured) {
         <article class="featured-article">
-          <button type="button" class="featured-article-btn" (click)="openArticleModal(featured)">
+          <button
+            type="button"
+            class="featured-article-btn"
+            (click)="openArticleModal(featured)"
+          >
             <div class="featured-article-media">
               <img
-                [src]="featured.imagem || 'assets/Imagens/banner-jornalismo-maria-izabela.webp'"
+                [src]="
+                  featured.imagem ||
+                  'assets/Imagens/banner-jornalismo-maria-izabela.webp'
+                "
                 [alt]="featured.titulo"
                 loading="lazy"
                 decoding="async"
@@ -196,13 +242,18 @@
               </div>
             </div>
             <div class="article-meta-line">
-              <span class="meta-accent">{{ featured.local_publicacao || 'Editorial' }}</span>
+              <span class="meta-accent">{{
+                featured.local_publicacao || "Editorial"
+              }}</span>
               <span aria-hidden="true">•</span>
               <span>{{ featured.data_publicacao }}</span>
             </div>
             <h3 class="featured-article-title">{{ featured.titulo }}</h3>
             <p class="featured-article-summary">
-              {{ featured.subtitulo || (featured.conteudo | slice: 0:155) + '...' }}
+              {{
+                featured.subtitulo ||
+                  (featured.conteudo | slice: 0 : 155) + "..."
+              }}
             </p>
           </button>
         </article>
@@ -212,7 +263,11 @@
         <div class="list-header">
           <span class="list-header-label">Mais leituras</span>
           <span class="list-header-count">
-            {{ filteredArticles.length > 1 ? filteredArticles.length - 1 + ' texto(s)' : 'Destaque' }}
+            {{
+              filteredArticles.length > 1
+                ? filteredArticles.length - 1 + " texto(s)"
+                : "Destaque"
+            }}
           </span>
         </div>
 
@@ -220,15 +275,24 @@
           <div class="articles-list">
             @for (article of filteredArticles.slice(1); track article.id) {
               <article class="article-list-item">
-                <button type="button" class="article-list-btn" (click)="openArticleModal(article)">
+                <button
+                  type="button"
+                  class="article-list-btn"
+                  (click)="openArticleModal(article)"
+                >
                   <div>
                     <div class="article-meta-line">
-                      <span class="meta-accent">{{ article.local_publicacao || 'Editorial' }}</span>
+                      <span class="meta-accent">{{
+                        article.local_publicacao || "Editorial"
+                      }}</span>
                       <span aria-hidden="true">•</span>
                       <span>{{ article.data_publicacao }}</span>
                     </div>
                     <h4 class="article-list-title">{{ article.titulo }}</h4>
-                    <span class="article-readtime">Tempo de leitura: {{ calculateReadTime(article.conteudo) }}</span>
+                    <span class="article-readtime"
+                      >Tempo de leitura:
+                      {{ calculateReadTime(article.conteudo) }}</span
+                    >
                   </div>
                   <span class="circle-arrow" aria-hidden="true">↗</span>
                 </button>
@@ -237,12 +301,17 @@
           </div>
         } @else {
           <p class="list-empty-hint">
-            Você está vendo o artigo em destaque. <a routerLink="/artigos" class="inline-link">Ver todos os artigos →</a>
+            Você está vendo o artigo em destaque.
+            <a routerLink="/artigos" class="inline-link"
+              >Ver todos os artigos →</a
+            >
           </p>
         }
 
         <div class="section-more-link">
-          <a routerLink="/artigos" class="btn btn-outline">Ver Todos os Artigos</a>
+          <a routerLink="/artigos" class="btn btn-outline"
+            >Ver Todos os Artigos</a
+          >
         </div>
       </div>
     </div>
@@ -257,7 +326,8 @@
       <h2 class="section-title">Materiais de Estudo</h2>
     </div>
     <p class="section-lead">
-      Guias, cadernos de pesquisa e e-books produzidos para apoiar comunicadores, estudantes e leitores em busca de profundidade.
+      Guias, cadernos de pesquisa e e-books produzidos para apoiar
+      comunicadores, estudantes e leitores em busca de profundidade.
     </p>
   </div>
 
@@ -265,8 +335,16 @@
     <div class="materials-grid">
       @for (i of [1, 2, 3]; track i) {
         <div class="material-card">
-          <p-skeleton height="176px" borderRadius="16px" styleClass="mb-2"></p-skeleton>
-          <p-skeleton width="75%" height="1.5rem" styleClass="mb-1"></p-skeleton>
+          <p-skeleton
+            height="176px"
+            borderRadius="16px"
+            styleClass="mb-2"
+          ></p-skeleton>
+          <p-skeleton
+            width="75%"
+            height="1.5rem"
+            styleClass="mb-1"
+          ></p-skeleton>
           <p-skeleton width="100%" height="1rem"></p-skeleton>
         </div>
       }
@@ -274,7 +352,9 @@
   } @else if (materialsError) {
     <div class="state-box">
       <p>Não foi possível carregar os materiais no momento.</p>
-      <button type="button" class="btn btn-outline" (click)="loadMaterials()">Tentar novamente</button>
+      <button type="button" class="btn btn-outline" (click)="loadMaterials()">
+        Tentar novamente
+      </button>
     </div>
   } @else if (recentMaterials.length === 0) {
     <div class="state-box">
@@ -287,11 +367,17 @@
         <article class="material-card">
           <div>
             <div class="material-card-top">
-              <span class="material-badge">{{ material.type === 'gratuito' ? 'Gratuito' : 'Material' }}</span>
+              <span class="material-badge">{{
+                material.type === "gratuito" ? "Gratuito" : "Material"
+              }}</span>
               <span class="material-cat">{{ material.category }}</span>
             </div>
 
-            <div class="book-mockup" [class.book-mockup--light]="idx === 1" [class.book-mockup--plum]="idx === 2">
+            <div
+              class="book-mockup"
+              [class.book-mockup--light]="idx === 1"
+              [class.book-mockup--plum]="idx === 2"
+            >
               <div class="book-spine" aria-hidden="true"></div>
               @if (material.image) {
                 <img
@@ -334,11 +420,16 @@
     <div class="dark-section__inner">
       <div class="section-header section-header--dark">
         <div>
-          <span class="section-eyebrow section-eyebrow--light">Curadoria &amp; Produção</span>
-          <h2 class="section-title section-title--light">Projetos em Destaque</h2>
+          <span class="section-eyebrow section-eyebrow--light"
+            >Curadoria &amp; Produção</span
+          >
+          <h2 class="section-title section-title--light">
+            Projetos em Destaque
+          </h2>
         </div>
         <p class="section-lead section-lead--light">
-          Iniciativas autorais e colaborações em audiovisual, pesquisa acadêmica e jornalismo cultural.
+          Iniciativas autorais e colaborações em audiovisual, pesquisa acadêmica
+          e jornalismo cultural.
         </p>
       </div>
 
@@ -351,7 +442,13 @@
       } @else if (projectsError) {
         <div class="state-box state-box--dark">
           <p>Não foi possível carregar os projetos no momento.</p>
-          <button type="button" class="btn btn-outline" (click)="loadProjects()">Tentar novamente</button>
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="loadProjects()"
+          >
+            Tentar novamente
+          </button>
         </div>
       } @else {
         <div class="projects-bento">
@@ -360,17 +457,26 @@
             <div class="project-hero-grid">
               <div class="project-media project-media--hero">
                 <img
-                  [src]="recentProjects[0]?.imagem || 'assets/Imagens/banner-jornalismo-maria-izabela.webp'"
+                  [src]="
+                    recentProjects[0]?.imagem ||
+                    'assets/Imagens/banner-jornalismo-maria-izabela.webp'
+                  "
                   [alt]="featuredProject.title"
                   loading="lazy"
                   decoding="async"
                 />
                 <div class="project-tags">
-                  <span class="glass-tag">{{ recentProjects[0]?.data_realizacao || '2026' }} • Pesquisa &amp; Produção</span>
+                  <span class="glass-tag"
+                    >{{ recentProjects[0]?.data_realizacao || "2026" }} •
+                    Pesquisa &amp; Produção</span
+                  >
                 </div>
                 <div class="corner-notch-br">
                   <div class="notch-bottom-right notch-pad-br">
-                    <a [routerLink]="featuredProject.link" class="notch-pill-btn notch-pill-btn--light">
+                    <a
+                      [routerLink]="featuredProject.link"
+                      class="notch-pill-btn notch-pill-btn--light"
+                    >
                       <span>Explorar projeto</span>
                       <span aria-hidden="true">↗</span>
                     </a>
@@ -380,11 +486,20 @@
 
               <div class="project-hero-body">
                 <span class="project-kicker">Projeto Principal</span>
-                <h3 class="project-title project-title--lg">{{ featuredProject.title }}</h3>
-                <p class="project-desc">{{ featuredProject.description | slice: 0:220 }}{{ featuredProject.description.length > 220 ? '...' : '' }}</p>
+                <h3 class="project-title project-title--lg">
+                  {{ featuredProject.title }}
+                </h3>
+                <p class="project-desc">
+                  {{ featuredProject.description | slice: 0 : 220
+                  }}{{ featuredProject.description.length > 220 ? "..." : "" }}
+                </p>
                 <div class="project-footer-links">
-                  <a routerLink="/projeto-tcc" class="inline-link-light">Ver Pesquisa TCC →</a>
-                  <a routerLink="/projetos" class="inline-link-light">Todos os Projetos →</a>
+                  <a routerLink="/projeto-tcc" class="inline-link-light"
+                    >Ver Pesquisa TCC →</a
+                  >
+                  <a routerLink="/projetos" class="inline-link-light"
+                    >Todos os Projetos →</a
+                  >
                 </div>
               </div>
             </div>
@@ -395,17 +510,28 @@
             <article class="project-card project-card--sub">
               <div class="project-media project-media--sub">
                 <img
-                  [src]="project.imagem || 'assets/Imagens/hero-classic-neutral.webp'"
+                  [src]="
+                    project.imagem || 'assets/Imagens/hero-classic-neutral.webp'
+                  "
                   [alt]="project.titulo"
                   loading="lazy"
                   decoding="async"
                 />
                 <div class="project-tags">
-                  <span class="glass-tag">{{ project.data_realizacao }} • {{ project.tipo }}</span>
+                  <span class="glass-tag"
+                    >{{ project.data_realizacao }} • {{ project.tipo }}</span
+                  >
                 </div>
                 <div class="corner-notch-br">
                   <div class="notch-bottom-right notch-pad-br">
-                    <a [routerLink]="project.slug ? ['/projetos', project.slug] : ['/projetos']" class="notch-pill-btn notch-pill-btn--dark">
+                    <a
+                      [routerLink]="
+                        project.slug
+                          ? ['/projetos', project.slug]
+                          : ['/projetos']
+                      "
+                      class="notch-pill-btn notch-pill-btn--dark"
+                    >
                       <span>Explorar projeto</span>
                       <span aria-hidden="true">↗</span>
                     </a>
@@ -414,7 +540,10 @@
               </div>
               <div class="project-sub-body">
                 <h3 class="project-title">{{ project.titulo }}</h3>
-                <p class="project-desc">{{ project.descricao | slice: 0:150 }}{{ project.descricao.length > 150 ? '...' : '' }}</p>
+                <p class="project-desc">
+                  {{ project.descricao | slice: 0 : 150
+                  }}{{ project.descricao.length > 150 ? "..." : "" }}
+                </p>
               </div>
             </article>
           }
@@ -430,16 +559,19 @@
     <div class="section-header">
       <div>
         <span class="section-eyebrow">Crônicas &amp; Reflexões</span>
-        <h2 class="section-title">Blog</h2>
+        <h2 class="section-title">Ensaios Recentes</h2>
       </div>
-      <a routerLink="/blog" class="btn btn-outline">Ver Todos os Posts</a>
     </div>
 
     @if (isLoadingPosts) {
       <div class="blog-grid">
         @for (i of [1, 2]; track i) {
           <div class="blog-card">
-            <p-skeleton height="200px" borderRadius="16px" styleClass="mb-2"></p-skeleton>
+            <p-skeleton
+              height="200px"
+              borderRadius="16px"
+              styleClass="mb-2"
+            ></p-skeleton>
             <p-skeleton width="70%" height="1.5rem"></p-skeleton>
           </div>
         }
@@ -449,7 +581,13 @@
         @for (post of recentPosts; track post.slug) {
           <a [routerLink]="['/post', post.slug]" class="blog-card">
             @if (post.image) {
-              <img [src]="post.image" [alt]="post.title" class="blog-card-img" loading="lazy" decoding="async" />
+              <img
+                [src]="post.image"
+                [alt]="post.title"
+                class="blog-card-img"
+                loading="lazy"
+                decoding="async"
+              />
             }
             <h3 class="blog-card-title">{{ post.title }}</h3>
             <p class="blog-card-sub">{{ post.subtitle }}</p>
@@ -468,9 +606,9 @@
       <div class="about-portrait-card">
         <img
           src="assets/Imagens/mariaizabela.webp"
-          alt="Retrato editorial de Maria Izabela em ambiente iluminado"
-          width="899"
-          height="1599"
+          alt="Retrato editorial de Maria Izabela lendo ao ar livre"
+          width="819"
+          height="1024"
           loading="lazy"
           decoding="async"
         />
@@ -484,34 +622,61 @@
 
     <div class="about-manifesto">
       <span class="section-eyebrow">Sobre Mim</span>
-      <h2 class="about-headline">Escrever para esclarecer, comunicar para conectar.</h2>
+      <h2 class="about-headline">
+        Escrever para esclarecer, comunicar para conectar.
+      </h2>
 
       <div class="about-paragraphs">
         <p>
-          Sou jornalista, comunicadora e pesquisadora na área de teologia. Meu trabalho nasce do desejo de aproximar o rigor da pesquisa acadêmica de uma linguagem acessível, sensível e comprometida com a verdade.
+          Dedicada a produção de conteúdo, escrita criativa e estudo das
+          Escrituras. Enquanto escritora, me dedico a escrita Teológica, me
+          baseando na Bíblia como a maior fonte de sabedoria. Além de redação,
+          também faço produção de conteúdo para redes sociais, buscando levar
+          Esperança e realidade para as pessoas.
+        </p>
+        <!--<p>
+          Sou jornalista, comunicadora e pesquisadora na área de teologia. Meu
+          trabalho nasce do desejo de aproximar o rigor da pesquisa acadêmica de
+          uma linguagem acessível, sensível e comprometida com a verdade.
         </p>
         <p>
-          Ao longo dos últimos anos, venho atuando na produção de reportagens, roteiros audiovisuais, curadoria editorial e materiais de estudo que ajudam pessoas e instituições a comunicarem com mais profundidade, clareza e propósito.
-        </p>
+          Ao longo dos últimos anos, venho atuando na produção de reportagens,
+          roteiros audiovisuais, curadoria editorial e materiais de estudo que
+          ajudam pessoas e instituições a comunicarem com mais profundidade,
+          clareza e propósito.
+        </p> -->
       </div>
 
       <div class="pillars-grid">
         <div class="pillar-item">
           <span class="pillar-title">Jornalismo</span>
-          <p class="pillar-desc">Apuração responsável, reportagens especiais e análise crítica da cultura e da mídia.</p>
+          <p class="pillar-desc">
+            Apuração responsável, reportagens especiais e análise crítica da
+            cultura e da mídia.
+          </p>
         </div>
         <div class="pillar-item">
           <span class="pillar-title">Produção Editorial</span>
-          <p class="pillar-desc">Roteiros, curadoria de publicações, newsletters e direção de conteúdo autoral.</p>
+          <p class="pillar-desc">
+            Roteiros, curadoria de publicações, newsletters e direção de
+            conteúdo autoral.
+          </p>
         </div>
         <div class="pillar-item">
           <span class="pillar-title">Pesquisa Teológica</span>
-          <p class="pillar-desc">Estudos interdisciplinares conectando teologia pública, ética e narrativa contemporânea.</p>
+          <p class="pillar-desc">
+            Estudos interdisciplinares conectando teologia pública, ética e
+            narrativa contemporânea.
+          </p>
         </div>
       </div>
 
       <div class="about-cta">
-        <button type="button" class="btn btn-outline" (click)="showCertifications()">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="showCertifications()"
+        >
           Certificações &amp; Formação (Lattes)
         </button>
       </div>
@@ -520,15 +685,21 @@
 </section>
 
 <!-- 7. CONTATO (Bento Card #F3ECF4) -->
-<section id="contato" class="section-editorial section-editorial--compact reveal">
+<section
+  id="contato"
+  class="section-editorial section-editorial--compact reveal"
+>
   <div class="contact-bento">
     <div class="contact-bento-grid">
       <div class="contact-info-col">
         <div>
           <span class="section-eyebrow">Contato</span>
-          <h2 class="contact-headline">Vamos conversar sobre o próximo projeto?</h2>
+          <h2 class="contact-headline">
+            Vamos conversar sobre o próximo projeto?
+          </h2>
           <p class="contact-desc">
-            Aberta para convites de palestras, redação editorial, consultoria de conteúdo, entrevistas e parcerias acadêmicas ou midiáticas.
+            Aberta para convites de palestras, redação editorial, consultoria de
+            conteúdo, entrevistas e parcerias acadêmicas ou midiáticas.
           </p>
 
           <div class="email-copy-box">
@@ -537,7 +708,7 @@
               <span class="email-copy-value">{{ contactEmail }}</span>
             </div>
             <button type="button" class="copy-btn" (click)="copyEmail()">
-              {{ emailCopied ? 'Copiado! ✓' : 'Copiar' }}
+              {{ emailCopied ? "Copiado! ✓" : "Copiar" }}
             </button>
           </div>
         </div>
@@ -567,7 +738,12 @@
       </div>
 
       <div class="contact-form-col">
-        <form [formGroup]="contactForm" (ngSubmit)="onSubmitContact()" class="home-contact-form" novalidate>
+        <form
+          [formGroup]="contactForm"
+          (ngSubmit)="onSubmitContact()"
+          class="home-contact-form"
+          novalidate
+        >
           <div class="form-row-2">
             <div>
               <label for="home-nome" class="form-label">Seu nome</label>
@@ -593,7 +769,11 @@
 
           <div>
             <span class="form-label">Assunto</span>
-            <div class="subject-pills" role="group" aria-label="Assunto do contato">
+            <div
+              class="subject-pills"
+              role="group"
+              aria-label="Assunto do contato"
+            >
               @for (subject of subjectOptions; track subject) {
                 <button
                   type="button"
@@ -638,7 +818,9 @@
                 [disabled]="isSubmittingContact"
                 [attr.aria-busy]="isSubmittingContact"
               >
-                <span>{{ isSubmittingContact ? 'Enviando...' : 'Enviar Mensagem' }}</span>
+                <span>{{
+                  isSubmittingContact ? "Enviando..." : "Enviar Mensagem"
+                }}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>
@@ -662,7 +844,9 @@
   @if (selectedArticle; as art) {
     <div class="article-modal-body">
       <div class="article-meta-line">
-        <span class="meta-accent">{{ art.local_publicacao || 'Editorial' }}</span>
+        <span class="meta-accent">{{
+          art.local_publicacao || "Editorial"
+        }}</span>
         <span aria-hidden="true">•</span>
         <span>{{ art.data_publicacao }}</span>
         <span aria-hidden="true">•</span>
@@ -670,17 +854,26 @@
       </div>
       <h3 class="article-modal-title">{{ art.titulo }}</h3>
       @if (art.imagem) {
-        <img [src]="art.imagem" [alt]="art.titulo" class="article-modal-img" />
+        <img [src]="art.imagem" [alt]="art.titulo" class="article-modal-img" decoding="async" />
       }
       <div class="content-rich-text" [innerHTML]="art.conteudo"></div>
       <div class="article-modal-footer">
-        <span class="article-modal-author">Escrito por <strong>Maria Izabela</strong></span>
+        <span class="article-modal-author"
+          >Escrito por <strong>Maria Izabela</strong></span
+        >
         @if (art.link_externo) {
-          <a [href]="art.link_externo" target="_blank" rel="noopener noreferrer" class="btn">
+          <a
+            [href]="art.link_externo"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn"
+          >
             Ler publicação completa ↗
           </a>
         } @else {
-          <button type="button" class="btn" (click)="closeArticleModal()">Concluir prévia</button>
+          <button type="button" class="btn" (click)="closeArticleModal()">
+            Concluir prévia
+          </button>
         }
       </div>
     </div>
@@ -702,9 +895,16 @@
     <div class="lattes-header">
       <div class="profile-info">
         <h3>{{ lattesData.nome }}</h3>
-        <p class="lattes-id">ID Lattes: <span>{{ lattesData.id }}</span></p>
+        <p class="lattes-id">
+          ID Lattes: <span>{{ lattesData.id }}</span>
+        </p>
       </div>
-      <a [href]="lattesData.url" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+      <a
+        [href]="lattesData.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-outline"
+      >
         Abrir Lattes Oficial ↗
       </a>
     </div>
@@ -738,7 +938,13 @@
               <span class="ano">{{ item.periodo }}</span>
               <div class="item-content">
                 <strong>{{ item.curso }}</strong>
-                <p>{{ item.carga ? 'Carga horária: ' + item.carga : 'Extensão Universitária' }}</p>
+                <p>
+                  {{
+                    item.carga
+                      ? "Carga horária: " + item.carga
+                      : "Extensão Universitária"
+                  }}
+                </p>
               </div>
             </div>
           }

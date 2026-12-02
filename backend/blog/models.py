@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from config.image_utils import convert_image_field_to_webp
 
 class Post(models.Model):
      title = models.CharField(max_length=200, verbose_name="Título")
@@ -10,3 +11,7 @@ class Post(models.Model):
      slug = models.SlugField(unique=True, verbose_name="URL Amigável (ex: sobre-nos)")
      category = models.CharField(max_length=50, verbose_name="Categoria", default="Teologia")
      image = models.ImageField(upload_to="capas/", verbose_name="Imagem de Capa", blank=True, null=True)
+
+     def save(self, *args, **kwargs):
+         convert_image_field_to_webp(self.image)
+         super().save(*args, **kwargs)

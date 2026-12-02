@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
 
@@ -7,22 +7,23 @@ describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
-  let routerSpy: jasmine.SpyObj<Router>;
+  let router: Router;
 
   beforeEach(async () => {
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['loginWithGoogle', 'loginWithEmail']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['loginWithEmail']);
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
         { provide: AuthService, useValue: authServiceSpy },
-        { provide: Router, useValue: routerSpy }
+        provideRouter([])
       ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
     fixture.detectChanges();
   });
 
@@ -34,20 +35,11 @@ describe('LoginComponent', () => {
     expect(component.loginForm.valid).toBe(false);
   });
 
-  it('deve efetuar login com Google e redirecionar para /admin em caso de sucesso', async () => {
-    authServiceSpy.loginWithGoogle.and.resolveTo({} as any);
-
-    await component.loginGoogle();
-
-    expect(authServiceSpy.loginWithGoogle).toHaveBeenCalled();
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/admin']);
-  });
-
   it('não deve efetuar login por email se o formulário for inválido', async () => {
     await component.loginEmail();
 
     expect(authServiceSpy.loginWithEmail).not.toHaveBeenCalled();
-    expect(routerSpy.navigate).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('deve autenticar por email/senha e redirecionar para /admin quando o formulário for válido', async () => {
@@ -61,12 +53,11 @@ describe('LoginComponent', () => {
     await component.loginEmail();
 
     expect(authServiceSpy.loginWithEmail).toHaveBeenCalledWith('admin@mariaizabela.com.br', 'senhaSegura123');
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/admin']);
+    expect(router.navigate).toHaveBeenCalledWith(['/admin']);
   });
 
-  it('deve capturar erro e exibir alerta se a autenticação falhar', async () => {
+  it('deve capturar erro e exibir mensagem amigável se a autenticação falhar', async () => {
     authServiceSpy.loginWithEmail.and.rejectWith(new Error('Auth failed'));
-    spyOn(window, 'alert');
 
     component.loginForm.setValue({
       email: 'admin@mariaizabela.com.br',
@@ -76,7 +67,7 @@ describe('LoginComponent', () => {
     await component.loginEmail();
 
     expect(authServiceSpy.loginWithEmail).toHaveBeenCalled();
-    expect(routerSpy.navigate).not.toHaveBeenCalled();
-    expect(window.alert).toHaveBeenCalledWith('Erro ao fazer login. Verifique suas credenciais.');
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(component.errorMessage).toContain('E-mail ou senha inválidos');
   });
 });

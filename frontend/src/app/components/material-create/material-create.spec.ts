@@ -23,7 +23,9 @@ describe('MaterialCreateComponent', () => {
 
   beforeEach(async () => {
     materiaisServiceSpy = jasmine.createSpyObj('MateriaisService', ['getMaterial', 'createMaterial', 'updateMaterial']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    routerSpy = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree', 'serializeUrl'], { events: of() });
+    routerSpy.createUrlTree.and.returnValue({} as any);
+    routerSpy.serializeUrl.and.returnValue('');
 
     materiaisServiceSpy.getMaterial.and.returnValue(of(mockMaterial));
     materiaisServiceSpy.createMaterial.and.returnValue(of(mockMaterial));

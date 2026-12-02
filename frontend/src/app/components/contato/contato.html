@@ -1,47 +1,136 @@
-<div class="contact-form-container">
-  <h2>Entre em Contato</h2>
-  <form [formGroup]="contactForm" (ngSubmit)="onSubmit()">
-    <div class="form-group">
-      <label for="nome">Nome:</label>
-      <input type="text" id="nome" formControlName="nome" />
-      @if (contactForm.get('nome')?.invalid && contactForm.get('nome')?.touched)
-      {
-      <div class="error-message">O nome é obrigatório.</div>
-      }
-    </div>
+<main class="section-editorial contato-page">
+  <div class="contact-bento">
+    <div class="contact-bento-grid">
+      <div class="contact-info-col">
+        <span class="section-eyebrow">Contato</span>
+        <h1 class="contact-headline">Vamos conversar sobre seu próximo projeto?</h1>
+        <p class="contact-desc">
+          Disponível para pautas editoriais, palestras, consultoria de conteúdo e parcerias institucionais.
+        </p>
 
-    <div class="form-group">
-      <label for="email">E-mail:</label>
-      <input type="email" id="email" formControlName="email" />
-      @if (contactForm.get('email')?.invalid &&
-      contactForm.get('email')?.touched) {
-      <div class="error-message">
-        @if (contactForm.get('email')?.errors?.['required']) {
-        <div>O e-mail é obrigatório.</div>
-        } @if (contactForm.get('email')?.errors?.['email']) {
-        <div>Por favor, insira um e-mail válido.</div>
-        }
+        <div class="email-copy-box">
+          <div>
+            <span class="email-copy-label">E-mail direto</span>
+            <span class="email-copy-value">{{ contactEmail }}</span>
+          </div>
+          <button
+            type="button"
+            class="copy-btn"
+            (click)="copyEmail()"
+            aria-label="Copiar e-mail de contato"
+          >
+            {{ emailCopied ? 'Copiado ✓' : 'Copiar' }}
+          </button>
+        </div>
+
+        <div class="social-links-group">
+          <span class="social-label">Canais &amp; Perfis</span>
+          <div class="social-pills">
+            <a
+              href="https://www.linkedin.com/in/maria-izabela-ara%C3%BAjo-32332a186/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-pill"
+            >
+              LinkedIn ↗
+            </a>
+            <a
+              [href]="lattesUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-pill"
+            >
+              Currículo Lattes ↗
+            </a>
+            <a routerLink="/" class="social-pill">Voltar ao Início</a>
+          </div>
+        </div>
       </div>
-      }
-    </div>
 
-    <div class="form-group">
-      <label for="mensagem">Mensagem:</label>
-      <textarea id="mensagem" formControlName="mensagem" rows="5"></textarea>
-      @if (contactForm.get('mensagem')?.invalid &&
-      contactForm.get('mensagem')?.touched) {
-      <div class="error-message">A mensagem é obrigatória.</div>
-      }
-    </div>
+      <div class="contact-form-col">
+        <form
+          [formGroup]="contactForm"
+          (ngSubmit)="onSubmit()"
+          class="home-contact-form"
+          novalidate
+        >
+          <div class="form-row-2">
+            <div>
+              <label for="contato-nome" class="form-label">Seu nome</label>
+              <input
+                id="contato-nome"
+                type="text"
+                formControlName="nome"
+                placeholder="Como posso te chamar?"
+                class="form-input"
+              />
+            </div>
+            <div>
+              <label for="contato-email" class="form-label">Seu e-mail</label>
+              <input
+                id="contato-email"
+                type="email"
+                formControlName="email"
+                placeholder="voce@exemplo.com"
+                class="form-input"
+              />
+            </div>
+          </div>
 
-    <button type="submit" [disabled]="contactForm.invalid || isSubmitting">
-      {{ isSubmitting ? "Enviando..." : "Enviar" }}
-    </button>
+          <div>
+            <span class="form-label">Assunto</span>
+            <div class="subject-pills" role="group" aria-label="Assunto do contato">
+              @for (subject of subjectOptions; track subject) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="selectedSubject === subject"
+                  class="subject-pill"
+                  [class.is-active]="selectedSubject === subject"
+                  (click)="selectSubject(subject)"
+                >
+                  {{ subject }}
+                </button>
+              }
+            </div>
+          </div>
 
-    @if (submissionMessage) {
-    <div class="submission-message">
-      {{ submissionMessage }}
+          <div>
+            <label for="contato-mensagem" class="form-label">Mensagem</label>
+            <textarea
+              id="contato-mensagem"
+              rows="4"
+              formControlName="mensagem"
+              placeholder="Conte um pouco sobre sua ideia, evento ou projeto..."
+              class="form-input form-textarea"
+            ></textarea>
+          </div>
+
+          @if (submissionMessage) {
+            <div
+              role="status"
+              aria-live="polite"
+              class="form-feedback"
+              [class.is-error]="feedbackType === 'error'"
+            >
+              {{ submissionMessage }}
+            </div>
+          }
+
+          <div class="corner-notch-br">
+            <div class="notch-bottom-right notch-pad-br-lg">
+              <button
+                type="submit"
+                class="btn"
+                [disabled]="isSubmitting"
+                [attr.aria-busy]="isSubmitting"
+              >
+                <span>{{ isSubmitting ? 'Enviando...' : 'Enviar Mensagem' }}</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
-    }
-  </form>
-</div>
+  </div>
+</main>

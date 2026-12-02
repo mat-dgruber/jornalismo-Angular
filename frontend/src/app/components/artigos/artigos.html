@@ -1,49 +1,68 @@
-<main class="artigos-page">
-  <div class="container">
-    <header class="page-header">
-      <h1 class="page-title">Artigos & Matérias</h1>
-      <p class="page-subtitle">Uma coleção de reportagens, artigos de opinião e análises sobre fé, sociedade e cultura.</p>
-    </header>
-
-    <div class="artigos-grid">
-      @for (article of articles; track article.id) {
-        <div class="artigo-card">
-          @if (article.imagem) {
-            <div class="artigo-image-wrapper">
-              <img [src]="article.imagem" [alt]="article.titulo" class="artigo-image" loading="lazy" />
-            </div>
-          }
-          <div class="artigo-content">
-            <span class="artigo-source">{{ article.local_publicacao }}</span>
-            <h3 class="artigo-titulo">{{ article.titulo }}</h3>
-            <p class="artigo-descricao">
-              {{ article.subtitulo || article.conteudo.slice(0, 150) + "..." }}
-            </p>
-            <p class="artigo-date">Publicado em: {{ article.data_publicacao | date:'dd/MM/yyyy' }}</p>
-
-            <div class="artigo-actions">
-              @if (article.link_externo) {
-                <a [href]="article.link_externo" target="_blank" rel="noopener noreferrer" class="btn btn-artigo">
-                  Ler Matéria Completa
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                    <polyline points="15 3 21 3 21 9"/>
-                    <line x1="10" y1="14" x2="21" y2="3"/>
-                  </svg>
-                </a>
-              }
-            </div>
-          </div>
-        </div>
-      } @empty {
-        <div class="empty-state-editorial">
-          <p>Nenhum artigo encontrado no momento.</p>
-        </div>
-      }
+<main class="section-editorial editorial-page">
+  <header class="section-header editorial-page-header">
+    <div>
+      <span class="section-eyebrow">Ensaios &amp; Publicações</span>
+      <h1 class="section-title">Artigos &amp; Matérias</h1>
+      <p class="section-lead">
+        Uma coleção de reportagens, artigos de opinião e análises sobre fé, sociedade e cultura.
+      </p>
     </div>
 
-    <footer class="page-footer">
-      <a routerLink="/" class="btn btn-outline">Voltar ao Início</a>
-    </footer>
+    @if (publicationFilters.length > 1) {
+      <div class="filter-pills" role="group" aria-label="Filtrar artigos por veículo">
+        @for (pub of publicationFilters; track pub) {
+          <button
+            type="button"
+            class="filter-pill"
+            [class.is-active]="selectedPublication === pub"
+            [attr.aria-pressed]="selectedPublication === pub"
+            (click)="selectPublication(pub)"
+          >
+            {{ pub }}
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  <div class="artigos-grid">
+    @for (article of filteredArticles; track article.id) {
+      <article class="artigo-card">
+        @if (article.imagem) {
+          <div class="artigo-image-wrapper">
+            <img [src]="article.imagem" [alt]="article.titulo" class="artigo-image" loading="lazy" decoding="async" />
+          </div>
+        }
+        <div class="artigo-content">
+          <div class="article-meta-line">
+            <span class="meta-accent">{{ article.local_publicacao }}</span>
+            <span aria-hidden="true">•</span>
+            <span>{{ calculateReadTime(article.conteudo) }} de leitura</span>
+          </div>
+
+          <h2 class="artigo-titulo">{{ article.titulo }}</h2>
+          <p class="artigo-descricao">
+            {{ article.subtitulo || article.conteudo }}
+          </p>
+
+          <div class="artigo-footer">
+            <span class="artigo-date">{{ article.data_publicacao | date:'dd/MM/yyyy' }}</span>
+            @if (article.link_externo) {
+              <a [href]="article.link_externo" target="_blank" rel="noopener noreferrer" class="inline-link">
+                Ler matéria completa ↗
+              </a>
+            }
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="state-box artigos-empty">
+        <p>Nenhum artigo encontrado no momento.</p>
+      </div>
+    }
   </div>
+
+  <footer class="page-footer">
+    <a routerLink="/" class="btn btn-outline">Voltar ao Início</a>
+  </footer>
 </main>

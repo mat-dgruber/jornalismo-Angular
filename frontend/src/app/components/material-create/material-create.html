@@ -1,135 +1,145 @@
-<div class="container">
-  <h2>Novo Material</h2>
+<main class="admin-page admin-page--narrow">
+  <header class="admin-page-header">
+    <div>
+      <span class="section-eyebrow">Administração • Downloads</span>
+      <h1 class="section-title">{{ isEditMode ? 'Editar Material' : 'Novo Material' }}</h1>
+    </div>
+    <div class="admin-header-actions">
+      <a routerLink="/admin/materiais" class="btn btn-outline">← Voltar</a>
+    </div>
+  </header>
 
-  <form [formGroup]="materialForm" (ngSubmit)="onSubmit()">
-    <div class="form-group">
-      <label for="name">Nome do Material</label>
-      <input
-        pInputText
-        id="name"
-        type="text"
-        formControlName="name"
-        placeholder="Ex: Ebook Completo de Jornalismo"
-        class="w-full"
-      />
-      @if (materialForm.get('name')?.invalid &&
-      materialForm.get('name')?.touched) {
-      <small class="error">O nome é obrigatório.</small>
+  <div class="admin-form-card">
+    <form [formGroup]="materialForm" (ngSubmit)="onSubmit()" class="admin-form" novalidate>
+      <div>
+        <label for="name" class="form-label">Nome do Material</label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          placeholder="Ex: Ebook Completo de Jornalismo"
+          class="form-input"
+        />
+        @if (materialForm.get('name')?.invalid && materialForm.get('name')?.touched) {
+          <small class="form-feedback is-error" style="display: block; margin-top: 0.4rem">
+            O nome é obrigatório.
+          </small>
+        }
+      </div>
+
+      <div>
+        <label for="description" class="form-label">Descrição</label>
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="4"
+          class="form-input form-textarea"
+          placeholder="Descreva o material..."
+        ></textarea>
+      </div>
+
+      <div class="admin-form-row">
+        <div>
+          <label for="category" class="form-label">Categoria</label>
+          <p-select
+            inputId="category"
+            [options]="categories"
+            formControlName="category"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecione a categoria"
+            styleClass="w-full"
+          ></p-select>
+        </div>
+
+        <div>
+          <label for="type" class="form-label">Tipo</label>
+          <p-select
+            inputId="type"
+            [options]="types"
+            formControlName="type"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecione o tipo"
+            styleClass="w-full"
+          ></p-select>
+        </div>
+      </div>
+
+      @if (materialForm.get('type')?.value === 'pago') {
+        <div class="admin-form-row">
+          <div>
+            <label for="price" class="form-label">Preço (R$)</label>
+            <p-inputNumber
+              inputId="price"
+              formControlName="price"
+              mode="currency"
+              currency="BRL"
+              locale="pt-BR"
+              styleClass="w-full"
+            ></p-inputNumber>
+          </div>
+
+          <div>
+            <label for="external_link" class="form-label">Link Externo (Checkout)</label>
+            <input
+              id="external_link"
+              type="url"
+              formControlName="external_link"
+              placeholder="https://..."
+              class="form-input"
+            />
+          </div>
+        </div>
       }
-    </div>
 
-    <div class="form-group">
-      <label for="description">Descrição</label>
-      <textarea
-        pTextarea
-        formControlName="description"
-        rows="5"
-        class="w-full"
-        placeholder="Descreva o material..."
-      >
-      </textarea>
-    </div>
-
-    <div class="form-group">
-      <label for="category">Categoria</label>
-      <p-select
-        [options]="categories"
-        formControlName="category"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Selecione a categoria"
-        class="w-full"
-      ></p-select>
-    </div>
-
-    <div class="form-group">
-      <label for="type">Tipo</label>
-      <p-select
-        [options]="types"
-        formControlName="type"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Selecione o tipo"
-        class="w-full"
-      ></p-select>
-    </div>
-
-    @if (materialForm.get('type')?.value === 'pago') {
-    <div class="form-group">
-      <label for="price">Preço (R$)</label>
-      <p-inputNumber
-        formControlName="price"
-        mode="currency"
-        currency="BRL"
-        locale="pt-BR"
-        class="w-full"
-      >
-      </p-inputNumber>
-    </div>
-
-    <div class="form-group">
-      <label for="external_link">Link Externo (Checkout/Pagamento)</label>
-      <input
-        pInputText
-        id="external_link"
-        type="url"
-        formControlName="external_link"
-        placeholder="https://..."
-        class="w-full"
-      />
-    </div>
-    }
-
-    <div class="form-group">
-      <label for="image">Imagem de Capa (Obrigatório)</label>
-      <div class="file-upload-wrapper">
-        <input
-          #imageInput
-          type="file"
-          (change)="onImageSelected($event)"
-          accept="image/*"
-          style="display: none"
-        />
-        <div class="file-upload-button" (click)="imageInput.click()">
-          <i class="pi pi-image"></i> Escolher Capa
+      <div class="admin-form-row">
+        <div>
+          <span class="form-label">Imagem de Capa (Obrigatório)</span>
+          <div class="admin-file-row">
+            <input
+              #imageInput
+              type="file"
+              (change)="onImageSelected($event)"
+              accept="image/*"
+              class="admin-file-input"
+            />
+            <button type="button" class="admin-file-btn" (click)="imageInput.click()">
+              <i class="pi pi-image" aria-hidden="true"></i>
+              <span>Escolher Capa</span>
+            </button>
+            <span class="admin-file-name">
+              {{ selectedImage ? selectedImage.name : 'Nenhum arquivo selecionado' }}
+            </span>
+          </div>
         </div>
-        @if (selectedImage) {
-        <span class="file-name">{{ selectedImage.name }}</span>
-        } @else {
-        <span class="file-name">Nenhum arquivo selecionado</span>
-        }
-      </div>
-    </div>
 
-    <div class="form-group">
-      <label for="file"
-        >Arquivo do Material (Opcional se for link externo)</label
-      >
-      <div class="file-upload-wrapper">
-        <input
-          #fileInput
-          type="file"
-          (change)="onFileSelected($event)"
-          style="display: none"
-        />
-        <div class="file-upload-button" (click)="fileInput.click()">
-          <i class="pi pi-file"></i> Escolher Arquivo
+        <div>
+          <span class="form-label">Arquivo do Material (Opcional se pago)</span>
+          <div class="admin-file-row">
+            <input
+              #fileInput
+              type="file"
+              (change)="onFileSelected($event)"
+              class="admin-file-input"
+            />
+            <button type="button" class="admin-file-btn" (click)="fileInput.click()">
+              <i class="pi pi-file" aria-hidden="true"></i>
+              <span>Escolher Arquivo</span>
+            </button>
+            <span class="admin-file-name">
+              {{ selectedFile ? selectedFile.name : 'Nenhum arquivo selecionado' }}
+            </span>
+          </div>
         </div>
-        @if (selectedFile) {
-        <span class="file-name">{{ selectedFile.name }}</span>
-        } @else {
-        <span class="file-name">Nenhum arquivo selecionado</span>
-        }
       </div>
-    </div>
 
-    <div class="form-actions">
-      <p-button
-        label="Criar Material"
-        type="submit"
-        [disabled]="materialForm.invalid"
-        styleClass="w-full"
-      ></p-button>
-    </div>
-  </form>
-</div>
+      <div class="admin-form-footer">
+        <a routerLink="/admin/materiais" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn" [disabled]="materialForm.invalid">
+          {{ isEditMode ? 'Salvar Alterações' : 'Criar Material' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</main>

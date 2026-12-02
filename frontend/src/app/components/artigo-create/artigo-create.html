@@ -1,79 +1,105 @@
-<div class="card">
-  <h2>{{ isEditMode ? "Editar Artigo" : "Novo Artigo" }}</h2>
+<main class="admin-page admin-page--narrow">
+  <header class="admin-page-header">
+    <div>
+      <span class="section-eyebrow">Administração • Publicações</span>
+      <h1 class="section-title">{{ isEditMode ? 'Editar Artigo' : 'Novo Artigo' }}</h1>
+    </div>
+    <div class="admin-header-actions">
+      <a routerLink="/admin/artigos" class="btn btn-outline">← Voltar</a>
+    </div>
+  </header>
 
-  <form
-    [formGroup]="artigoForm"
-    (ngSubmit)="onSubmit()"
-    class="flex flex-column gap-4"
-  >
-    <div class="grid">
-      <div class="col-12 md:col-8">
-        <label for="titulo" class="block mb-2 font-bold">Título</label>
-        <input
-          pInputText
-          id="titulo"
-          formControlName="titulo"
-          class="w-full"
-          placeholder="Digite o título do artigo"
-        />
+  <div class="admin-form-card">
+    <form [formGroup]="artigoForm" (ngSubmit)="onSubmit()" class="admin-form" novalidate>
+      <div class="admin-form-row">
+        <div>
+          <label for="titulo" class="form-label">Título</label>
+          <input
+            id="titulo"
+            type="text"
+            formControlName="titulo"
+            class="form-input"
+            placeholder="Digite o título do artigo"
+          />
+        </div>
+
+        <div>
+          <label for="local" class="form-label">Local de Publicação</label>
+          <input
+            id="local"
+            type="text"
+            formControlName="local_publicacao"
+            class="form-input"
+            placeholder="Ex: Projeto Lamed, Portal X"
+          />
+        </div>
       </div>
 
-      <div class="col-12 md:col-4">
-        <label for="local" class="block mb-2 font-bold"
-          >Local de Publicação</label
-        >
+      <div>
+        <label for="subtitulo" class="form-label">Subtítulo (Opcional)</label>
         <input
-          pInputText
-          id="local"
-          formControlName="local_publicacao"
-          class="w-full"
-          placeholder="Ex: Revista X, Blog Y"
-        />
-      </div>
-
-      <div class="col-12 mt-3">
-        <label for="subtitulo" class="block mb-2 font-bold"
-          >Subtítulo (Opcional)</label
-        >
-        <input
-          pInputText
           id="subtitulo"
+          type="text"
           formControlName="subtitulo"
-          class="w-full"
+          class="form-input"
           placeholder="Digite um subtítulo curto"
         />
       </div>
 
-      <div class="col-12 md:col-6 mt-3">
-        <label for="data" class="block mb-2 font-bold"
-          >Data de Publicação</label
-        >
-        <p-datepicker
-          id="data"
-          formControlName="data_publicacao"
-          [showTime]="true"
-          dateFormat="dd/mm/yy"
-          styleClass="w-full"
-          [showIcon]="true"
-        ></p-datepicker>
+      <div class="admin-form-row">
+        <div>
+          <label for="data" class="form-label">Data de Publicação</label>
+          <p-datepicker
+            inputId="data"
+            formControlName="data_publicacao"
+            [showTime]="true"
+            dateFormat="dd/mm/yy"
+            styleClass="w-full"
+            [showIcon]="true"
+          ></p-datepicker>
+        </div>
+
+        <div>
+          <label for="link" class="form-label">Link Externo (Opcional)</label>
+          <input
+            id="link"
+            type="url"
+            formControlName="link_externo"
+            class="form-input"
+            placeholder="https://..."
+          />
+        </div>
       </div>
 
-      <div class="col-12 md:col-6 mt-3">
-        <label for="link" class="block mb-2 font-bold"
-          >Link Externo (Opcional)</label
-        >
-        <input
-          pInputText
-          id="link"
-          formControlName="link_externo"
-          class="w-full"
-          placeholder="https://..."
-        />
+      <div>
+        <span class="form-label">Imagem de Capa</span>
+        <div class="admin-file-row">
+          <input
+            #artigoImageInput
+            type="file"
+            (change)="onFileSelected($event)"
+            accept="image/*"
+            class="admin-file-input"
+          />
+          <button type="button" class="admin-file-btn" (click)="artigoImageInput.click()">
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            <span>Escolher Capa</span>
+          </button>
+          <span class="admin-file-name">
+            {{ selectedFile ? selectedFile.name : 'Nenhum arquivo selecionado' }}
+          </span>
+        </div>
+
+        @if (currentImageUrl) {
+          <div>
+            <img [src]="currentImageUrl" alt="Capa atual" class="admin-preview-img" />
+          </div>
+        }
       </div>
 
-      <div class="col-12 mt-3">
-        <label for="content" class="block mb-2 font-bold">Conteúdo</label>
-        <p-editor formControlName="conteudo" [style]="{ height: '400px' }">
+      <div>
+        <span class="form-label">Conteúdo</span>
+        <p-editor formControlName="conteudo" [style]="{ height: '380px' }">
           <p-header>
             <span class="ql-formats">
               <select class="ql-header">
@@ -113,39 +139,12 @@
         </p-editor>
       </div>
 
-      <div class="col-12 mt-3">
-        <label for="image" class="block mb-2 font-bold">Imagem de Capa</label>
-        <input
-          type="file"
-          (change)="onFileSelected($event)"
-          accept="image/*"
-          class="w-full"
-        />
-
-        @if (currentImageUrl) {
-        <div class="mt-2">
-          <p class="text-sm text-gray-500">Imagem atual:</p>
-          <img
-            [src]="currentImageUrl"
-            alt="Capa atual"
-            class="h-10rem border-round shadow-2"
-          />
-        </div>
-        }
+      <div class="admin-form-footer">
+        <a routerLink="/admin/artigos" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn" [disabled]="artigoForm.invalid">
+          {{ submitLabel }}
+        </button>
       </div>
-    </div>
-
-    <div class="flex justify-content-end gap-2 mt-4">
-      <p-button
-        label="Cancelar"
-        routerLink="/admin/artigos"
-        styleClass="p-button-text"
-      ></p-button>
-      <p-button
-        [label]="submitLabel"
-        type="submit"
-        [disabled]="artigoForm.invalid"
-      ></p-button>
-    </div>
-  </form>
-</div>
+    </form>
+  </div>
+</main>

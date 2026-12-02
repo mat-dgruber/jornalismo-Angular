@@ -23,7 +23,9 @@ describe('ArtigoCreateComponent', () => {
 
   beforeEach(async () => {
     artigosServiceSpy = jasmine.createSpyObj('ArtigosService', ['getArtigo', 'createArtigo', 'updateArtigo']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    routerSpy = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree', 'serializeUrl'], { events: of() });
+    routerSpy.createUrlTree.and.returnValue({} as any);
+    routerSpy.serializeUrl.and.returnValue('');
 
     artigosServiceSpy.getArtigo.and.returnValue(of(mockArtigo));
     artigosServiceSpy.createArtigo.and.returnValue(of(mockArtigo));

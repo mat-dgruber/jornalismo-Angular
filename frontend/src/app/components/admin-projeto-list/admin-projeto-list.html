@@ -1,78 +1,83 @@
-<div class="admin-list-container">
-  <div class="admin-list-card">
-    <header class="admin-list-header">
-      <h2>Gerenciar Projetos</h2>
-      <p-button
-        label="Novo Projeto"
-        icon="pi pi-plus"
-        routerLink="/projetos/novo"
-        styleClass="btn-admin-main"
-      ></p-button>
-    </header>
+<main class="admin-page">
+  <header class="admin-page-header">
+    <div>
+      <span class="section-eyebrow">Administração • Portfólio</span>
+      <h1 class="section-title">Gerenciar Projetos</h1>
+    </div>
+    <div class="admin-header-actions">
+      <a routerLink="/admin" class="btn btn-outline">← Painel</a>
+      <a routerLink="/projetos/novo" class="btn">+ Novo Projeto</a>
+    </div>
+  </header>
 
-    <p-table
-      [value]="projetos"
-      [tableStyle]="{ 'min-width': '50rem' }"
-      styleClass="p-datatable-striped"
-    >
-      <ng-template pTemplate="header">
-        <tr>
-          <th style="width: 12%">Capa</th>
-          <th style="width: 35%">Título</th>
-          <th style="width: 20%">Tipo</th>
-          <th style="width: 13%">Data</th>
-          <th style="width: 20%">Ações</th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-projeto>
-        <tr>
-          <td>
-            @if (projeto.imagem) {
-              <img
-                [src]="projeto.imagem"
-                [alt]="projeto.titulo"
-                width="70"
-                class="shadow-2 border-round"
-                style="object-fit: cover; aspect-ratio: 16/9"
-              />
-            } @else {
-              <div class="bg-light border-round flex align-center justify-center" style="width: 70px; aspect-ratio: 16/9">
-                <i class="pi pi-image text-secondary"></i>
-              </div>
-            }
-          </td>
-          <td class="font-bold text-primary">{{ projeto.titulo }}</td>
-          <td>
-            <span class="status-tag" [ngClass]="projeto.tipo === 'academico' ? 'status-tag-info' : 'status-tag-warning'">
-              {{ projeto.tipo | titlecase }}
-            </span>
-          </td>
-          <td class="text-secondary">{{ projeto.data_realizacao | date : "dd/MM/yyyy" }}</td>
-          <td>
-            <div class="flex gap-2">
-              <p-button
-                severity="info"
-                [rounded]="true"
-                [text]="true"
-                [routerLink]="['/projetos/editar', projeto.slug]"
-                pTooltip="Editar Projeto"
-              >
-                <lucide-icon [img]="Pencil" class="w-4 h-4"></lucide-icon>
-              </p-button>
-              <p-button
-                severity="danger"
-                [rounded]="true"
-                [text]="true"
-                (onClick)="deleteProjeto(projeto.slug!)"
-                pTooltip="Excluir Projeto"
-              >
-                <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
-              </p-button>
-            </div>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+  <div class="admin-table-card">
+    <div class="admin-table-scroll">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Capa</th>
+            <th>Título</th>
+            <th>Tipo</th>
+            <th>Data</th>
+            <th style="text-align: right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (projeto of projetos; track projeto.slug) {
+            <tr>
+              <td>
+                @if (projeto.imagem) {
+                  <img
+                    [src]="projeto.imagem"
+                    [alt]="projeto.titulo"
+                    class="admin-thumb"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                } @else {
+                  <div class="admin-thumb"></div>
+                }
+              </td>
+              <td class="admin-cell-title">{{ projeto.titulo }}</td>
+              <td>
+                <span class="admin-badge" [class.admin-badge--plum]="projeto.tipo === 'academico'">
+                  {{ projeto.tipo | titlecase }}
+                </span>
+              </td>
+              <td class="admin-cell-date">{{ projeto.data_realizacao | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <div class="admin-actions-cell">
+                  <a
+                    [routerLink]="['/projetos/editar', projeto.slug]"
+                    class="admin-icon-btn"
+                    title="Editar Projeto"
+                    aria-label="Editar Projeto"
+                  >
+                    <lucide-icon [img]="Pencil" [size]="16"></lucide-icon>
+                  </a>
+                  <button
+                    type="button"
+                    class="admin-icon-btn admin-icon-btn--danger"
+                    (click)="deleteProjeto(projeto.slug!)"
+                    title="Excluir Projeto"
+                    aria-label="Excluir Projeto"
+                  >
+                    <lucide-icon [img]="Trash2" [size]="16"></lucide-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 2.5rem; color: var(--ink-muted)">
+                Nenhum projeto cadastrado.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </div>
+
   <p-confirmDialog></p-confirmDialog>
-</div>
+</main>

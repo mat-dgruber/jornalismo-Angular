@@ -23,7 +23,9 @@ describe('ProjetoCreateComponent', () => {
 
   beforeEach(async () => {
     projetosServiceSpy = jasmine.createSpyObj('ProjetosService', ['getProjeto', 'createProjeto', 'updateProjeto']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    routerSpy = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree', 'serializeUrl'], { events: of() });
+    routerSpy.createUrlTree.and.returnValue({} as any);
+    routerSpy.serializeUrl.and.returnValue('');
 
     projetosServiceSpy.getProjeto.and.returnValue(of(mockProjeto));
     projetosServiceSpy.createProjeto.and.returnValue(of(mockProjeto));

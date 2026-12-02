@@ -1,18 +1,15 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ProjetosService } from '../../services/projetos.service';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { InputText } from 'primeng/inputtext';
-import { Button } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
 import { EditorModule } from 'primeng/editor';
 
 @Component({
   selector: 'app-projeto-create',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, InputText, Button, SelectModule, TextareaModule, EditorModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, SelectModule, EditorModule, RouterLink],
   templateUrl: './projeto-create.html',
   styleUrl: './projeto-create.css'
 })

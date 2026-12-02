@@ -34,7 +34,6 @@ async function generate() {
 
   const initialRoutes = [
     '/',
-    '/blog',
     '/artigos',
     '/projetos',
     '/materiais',

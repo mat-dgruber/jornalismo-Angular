@@ -34,7 +34,7 @@
 
           @if (projeto.imagem) {
             <div class="projeto-hero-image">
-              <img [src]="projeto.imagem" [alt]="projeto.titulo" />
+              <img [src]="projeto.imagem" [alt]="projeto.titulo" decoding="async" />
             </div>
           }
 

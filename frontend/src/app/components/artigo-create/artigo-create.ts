@@ -1,19 +1,16 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ArtigosService } from '../../services/artigos.service';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EditorModule } from 'primeng/editor';
-import { InputText } from 'primeng/inputtext';
-import { Button } from 'primeng/button';
-import { TextareaModule } from 'primeng/textarea';
 
 import { DatePickerModule } from 'primeng/datepicker';
 
 @Component({
   selector: 'app-artigo-create',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, EditorModule, InputText, Button, TextareaModule, DatePickerModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, EditorModule, DatePickerModule, RouterLink],
   templateUrl: './artigo-create.html',
   styleUrl: './artigo-create.css'
 })

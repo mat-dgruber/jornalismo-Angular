@@ -1,110 +1,106 @@
-<div class="admin-container">
-  <header class="admin-header">
-    <div class="flex flex-column md:flex-row align-items-center justify-content-between gap-4">
-      <div>
-        <h1>Painel de Controle</h1>
-        <p>Bem-vindo ao centro de gerenciamento do seu portfólio.</p>
-      </div>
-      <button class="btn btn-outline" (click)="logout()">
-        <i class="pi pi-sign-out mr-2"></i> Encerrar Sessão
-      </button>
+<main class="section-editorial admin-dashboard-page">
+  <header class="admin-dashboard-header">
+    <div>
+      <span class="section-eyebrow">Administração</span>
+      <h1 class="section-title">Painel de Controle</h1>
+      <p class="section-lead">Bem-vindo ao centro de gerenciamento do seu portfólio.</p>
     </div>
+
+    <button type="button" class="btn btn-outline admin-logout-btn" (click)="logout()">
+      <i class="pi pi-sign-out" aria-hidden="true"></i>
+      <span>Encerrar Sessão</span>
+    </button>
   </header>
 
-  <!-- Usage Stats Section -->
   @if (usageStats) {
-    <section class="usage-section">
+    <section class="usage-section" aria-label="Uso de recursos">
       <div class="usage-grid">
         <div class="usage-card">
-          <h3><i class="pi pi-database"></i> Banco de Dados</h3>
-          <p class="mb-3">
-            <span class="font-bold">{{ formatBytes(usageStats.database.used_bytes) }}</span>
-            de {{ formatBytes(usageStats.database.limit_bytes) }}
+          <div class="usage-card-top">
+            <h3><i class="pi pi-database" aria-hidden="true"></i> Banco de Dados</h3>
+            <span class="usage-percent">{{ usageStats.database.percentage }}%</span>
+          </div>
+          <p class="usage-metric">
+            <strong>{{ formatBytes(usageStats.database.used_bytes) }}</strong>
+            <span>de {{ formatBytes(usageStats.database.limit_bytes) }}</span>
           </p>
-          <p-progressBar
-            [value]="usageStats.database.percentage"
-            [showValue]="false"
-            [style]="{ height: '8px' }"
-            [color]="usageStats.database.percentage > 90 ? '#ef4444' : 'var(--primary-color)'"
-          ></p-progressBar>
+          <div class="usage-track" role="progressbar" [attr.aria-valuenow]="usageStats.database.percentage" aria-valuemin="0" aria-valuemax="100">
+            <div
+              class="usage-fill"
+              [class.is-warning]="usageStats.database.percentage > 90"
+              [style.width.%]="usageStats.database.percentage"
+            ></div>
+          </div>
         </div>
 
         <div class="usage-card">
-          <h3><i class="pi pi-cloud"></i> Armazenamento de Arquivos</h3>
-          <p class="mb-3">
-            <span class="font-bold">{{ formatBytes(usageStats.storage.used_bytes) }}</span>
-            de {{ formatBytes(usageStats.storage.limit_bytes) }}
+          <div class="usage-card-top">
+            <h3><i class="pi pi-cloud" aria-hidden="true"></i> Armazenamento de Arquivos</h3>
+            <span class="usage-percent">{{ usageStats.storage.percentage }}%</span>
+          </div>
+          <p class="usage-metric">
+            <strong>{{ formatBytes(usageStats.storage.used_bytes) }}</strong>
+            <span>de {{ formatBytes(usageStats.storage.limit_bytes) }}</span>
           </p>
-          <p-progressBar
-            [value]="usageStats.storage.percentage"
-            [showValue]="false"
-            [style]="{ height: '8px' }"
-            [color]="usageStats.storage.percentage > 90 ? '#ef4444' : 'var(--primary-color)'"
-          ></p-progressBar>
+          <div class="usage-track" role="progressbar" [attr.aria-valuenow]="usageStats.storage.percentage" aria-valuemin="0" aria-valuemax="100">
+            <div
+              class="usage-fill"
+              [class.is-warning]="usageStats.storage.percentage > 90"
+              [style.width.%]="usageStats.storage.percentage"
+            ></div>
+          </div>
         </div>
       </div>
     </section>
   }
 
-  <div class="admin-grid">
-    <!-- Posts Card -->
-    <div class="admin-card">
-      <div class="admin-card-header">
-        <p>Blog</p>
-        <h2>Postagens</h2>
+  <section class="admin-modules-grid" aria-label="Módulos de conteúdo">
+    <article class="admin-module-card">
+      <div>
+        <span class="section-eyebrow">Ensaios</span>
+        <h2 class="admin-module-title">Postagens</h2>
+        <p class="admin-module-desc">Escreva novas reflexões, notícias e ensaios editoriais.</p>
       </div>
-      <div class="admin-card-body">
-        <p>Escreva novas reflexões, notícias e mantenha o seu blog dinâmico.</p>
+      <div class="admin-module-actions">
+        <a [routerLink]="['/post/create']" class="btn">+ Nova Postagem</a>
+        <a [routerLink]="['/admin/posts']" class="btn btn-outline">Gerenciar Todos</a>
       </div>
-      <div class="admin-card-footer">
-        <p-button label="Nova Postagem" icon="pi pi-plus" [routerLink]="['/post/create']" styleClass="btn-admin-main"></p-button>
-        <p-button label="Gerenciar Todos" icon="pi pi-list" [routerLink]="['/admin/posts']" styleClass="btn-admin-secondary"></p-button>
-      </div>
-    </div>
+    </article>
 
-    <!-- Materiais Card -->
-    <div class="admin-card">
-      <div class="admin-card-header">
-        <p>Downloads</p>
-        <h2>Materiais</h2>
+    <article class="admin-module-card">
+      <div>
+        <span class="section-eyebrow">Downloads</span>
+        <h2 class="admin-module-title">Materiais</h2>
+        <p class="admin-module-desc">Gerencie e-books, guias, templates e recursos disponíveis.</p>
       </div>
-      <div class="admin-card-body">
-        <p>Gerencie e-books, templates e outros recursos disponibilizados.</p>
+      <div class="admin-module-actions">
+        <a [routerLink]="['/materiais/novo']" class="btn">+ Adicionar Material</a>
+        <a [routerLink]="['/admin/materiais']" class="btn btn-outline">Gerenciar Todos</a>
       </div>
-      <div class="admin-card-footer">
-        <p-button label="Adicionar Material" icon="pi pi-plus" [routerLink]="['/materiais/novo']" styleClass="btn-admin-main"></p-button>
-        <p-button label="Gerenciar Todos" icon="pi pi-list" [routerLink]="['/admin/materiais']" styleClass="btn-admin-secondary"></p-button>
-      </div>
-    </div>
+    </article>
 
-    <!-- Artigos Card -->
-    <div class="admin-card">
-      <div class="admin-card-header">
-        <p>Publicações</p>
-        <h2>Artigos</h2>
+    <article class="admin-module-card">
+      <div>
+        <span class="section-eyebrow">Publicações</span>
+        <h2 class="admin-module-title">Artigos</h2>
+        <p class="admin-module-desc">Gerencie artigos de opinião, matérias e produções acadêmicas.</p>
       </div>
-      <div class="admin-card-body">
-        <p>Gerencie seus artigos de opinião, matérias e produções acadêmicas.</p>
+      <div class="admin-module-actions">
+        <a [routerLink]="['/artigos/novo']" class="btn">+ Novo Artigo</a>
+        <a [routerLink]="['/admin/artigos']" class="btn btn-outline">Gerenciar Todos</a>
       </div>
-      <div class="admin-card-footer">
-        <p-button label="Novo Artigo" icon="pi pi-plus" [routerLink]="['/artigos/novo']" styleClass="btn-admin-main"></p-button>
-        <p-button label="Gerenciar Todos" icon="pi pi-list" [routerLink]="['/admin/artigos']" styleClass="btn-admin-secondary"></p-button>
-      </div>
-    </div>
+    </article>
 
-    <!-- Projetos Card -->
-    <div class="admin-card">
-      <div class="admin-card-header">
-        <p>Portfólio</p>
-        <h2>Projetos</h2>
+    <article class="admin-module-card">
+      <div>
+        <span class="section-eyebrow">Portfólio</span>
+        <h2 class="admin-module-title">Projetos</h2>
+        <p class="admin-module-desc">Organize seus projetos acadêmicos e pessoais com detalhes.</p>
       </div>
-      <div class="admin-card-body">
-        <p>Organize seus projetos acadêmicos e pessoais com detalhes ricos.</p>
+      <div class="admin-module-actions">
+        <a [routerLink]="['/projetos/novo']" class="btn">+ Novo Projeto</a>
+        <a [routerLink]="['/admin/projetos']" class="btn btn-outline">Gerenciar Todos</a>
       </div>
-      <div class="admin-card-footer">
-        <p-button label="Novo Projeto" icon="pi pi-plus" [routerLink]="['/projetos/novo']" styleClass="btn-admin-main"></p-button>
-        <p-button label="Gerenciar Todos" icon="pi pi-list" [routerLink]="['/admin/projetos']" styleClass="btn-admin-secondary"></p-button>
-      </div>
-    </div>
-  </div>
-</div>
+    </article>
+  </section>
+</main>

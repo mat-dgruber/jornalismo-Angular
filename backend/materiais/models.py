@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils.text import slugify
 from django.urls import reverse
+from config.image_utils import convert_image_field_to_webp
 
 # Create your models here.
 class Material(models.Model):
@@ -27,6 +28,7 @@ class Material(models.Model):
             while Material.objects.filter(slug=self.slug).exists():
                 self.slug = f"{original_slug}-{counter}"
                 counter += 1
+        convert_image_field_to_webp(self.image)
         super().save(*args, **kwargs)
     
     def get_absolute_url(self):

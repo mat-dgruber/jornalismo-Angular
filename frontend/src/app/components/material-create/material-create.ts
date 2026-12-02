@@ -7,13 +7,9 @@ import {
   FormsModule,
 } from '@angular/forms';
 import { MateriaisService } from '../../services/materiais.service';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { SelectModule } from 'primeng/select';
-import { InputText } from 'primeng/inputtext';
-import { Button } from 'primeng/button';
-import { TextareaModule } from 'primeng/textarea';
-import { FileUploadModule } from 'primeng/fileupload';
 import { InputNumberModule } from 'primeng/inputnumber';
 
 @Component({
@@ -24,11 +20,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
     ReactiveFormsModule,
     FormsModule,
     SelectModule,
-    InputText,
-    Button,
-    TextareaModule,
-    FileUploadModule,
     InputNumberModule,
+    RouterLink,
   ],
   templateUrl: './material-create.html',
   styleUrls: ['./material-create.css'],

@@ -9,8 +9,6 @@ import { PostList } from './components/post-list/post-list';
 import { PostDetail } from './components/post-detail/post-detail';
 import { PostCreate } from './components/post-create/post-create';
 
-import { Blog } from './components/blog/blog';
-
 import { LoginComponent } from './components/login/login.component';
 import { AdminDashboard } from './components/admin-dashboard/admin-dashboard';
 import { MaterialCreate } from './components/material-create/material-create';
@@ -38,7 +36,6 @@ export const routes: Routes = [
      { path: 'admin/sucesso', component: FeedbackSuccess, canActivate: [authGuard] },
      { path: 'admin/erro', component: FeedbackError, canActivate: [authGuard] },
      
-     { path: 'blog', component: Blog },
      {path: 'post/create', component: PostCreate, canActivate: [authGuard]},
      {path: 'post/editar/:slug', component: PostCreate, canActivate: [authGuard]},
      { path: 'post/:slug', component: PostDetail },

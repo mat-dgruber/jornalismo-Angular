@@ -16,7 +16,6 @@
     @if (!isHomePage()) {
       <nav aria-label="Navegação principal" class="desktop-nav">
         <a routerLink="/artigos" routerLinkActive="is-active" class="nav-pill">Artigos</a>
-        <a routerLink="/blog" routerLinkActive="is-active" class="nav-pill">Blog</a>
         <a routerLink="/materiais" routerLinkActive="is-active" class="nav-pill">Materiais</a>
         <a routerLink="/projetos" routerLinkActive="is-active" class="nav-pill">Projetos</a>
         <a routerLink="/contato" routerLinkActive="is-active" class="nav-pill nav-pill--cta">Contato</a>
@@ -54,7 +53,6 @@
         <a href="#contato" class="mobile-link mobile-link--cta" (click)="closeMenu()">Entre em Contato</a>
       } @else {
         <a routerLink="/artigos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Artigos</a>
-        <a routerLink="/blog" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Blog</a>
         <a routerLink="/materiais" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Materiais</a>
         <a routerLink="/projetos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Projetos</a>
         <a routerLink="/contato" routerLinkActive="is-active" class="mobile-link mobile-link--cta" (click)="closeMenu()">Entre em Contato</a>

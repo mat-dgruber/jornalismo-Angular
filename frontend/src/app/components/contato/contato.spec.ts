@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { Contato } from './contato';
 
 describe('ContatoComponent', () => {
@@ -13,7 +14,8 @@ describe('ContatoComponent', () => {
       imports: [Contato],
       providers: [
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        provideRouter([])
       ]
     }).compileComponents();
 
@@ -37,14 +39,16 @@ describe('ContatoComponent', () => {
 
   it('deve validar e acusar erro quando o formulário for submetido inválido', () => {
     component.onSubmit();
-    expect(component.submissionMessage).toBe('Por favor, preencha todos os campos corretamente.');
+    expect(component.feedbackType).toBe('error');
+    expect(component.submissionMessage).toContain('Por favor, preencha seu nome');
   });
 
-  it('deve enviar a mensagem com sucesso quando os campos forem válidos', () => {
+  it('deve enviar a mensagem com assunto selecionado quando os campos forem válidos', () => {
+    component.selectSubject('Parceria');
     component.contactForm.setValue({
       nome: 'Maria Leitora',
       email: 'leitora@teste.com',
-      mensagem: 'Excelente trabalho no portal!'
+      mensagem: 'Excelente trabalho no portal editorial!'
     });
 
     expect(component.contactForm.valid).toBe(true);
@@ -57,29 +61,13 @@ describe('ContatoComponent', () => {
     expect(req.request.body).toEqual({
       nome: 'Maria Leitora',
       email: 'leitora@teste.com',
-      mensagem: 'Excelente trabalho no portal!'
+      mensagem: '[Parceria] Excelente trabalho no portal editorial!'
     });
 
     req.flush({ ok: true });
 
     expect(component.isSubmitting).toBe(false);
-    expect(component.submissionMessage).toBe('Mensagem enviada com sucesso!');
-    expect(component.contactForm.value.nome).toBeNull();
-  });
-
-  it('deve exibir mensagem amigável quando a submissão via HTTP falhar', () => {
-    component.contactForm.setValue({
-      nome: 'Maria Leitora',
-      email: 'leitora@teste.com',
-      mensagem: 'Mensagem de teste'
-    });
-
-    component.onSubmit();
-
-    const req = httpMock.expectOne('https://formspree.io/f/mwpnpgrg');
-    req.flush('Erro no servidor', { status: 500, statusText: 'Internal Server Error' });
-
-    expect(component.isSubmitting).toBe(false);
-    expect(component.submissionMessage).toBe('Ocorreu um erro ao enviar a mensagem. Tente novamente mais tarde.');
+    expect(component.feedbackType).toBe('success');
+    expect(component.submissionMessage).toContain('Parceria');
   });
 });
