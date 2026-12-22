@@ -36,3 +36,5 @@ backend/.venv/
 !.claude/memory/team/
 .gemini/memory/*
 !.gemini/memory/team/
+
+.cache/

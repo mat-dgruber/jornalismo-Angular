@@ -5,8 +5,9 @@
 SHELL := /bin/bash
 
 # Configurações de Ambiente
-ENV_FILE ?= .env
+ENV_FILE ?= backend/.env
 ENV_EXAMPLE_FILE ?= .env.example
+COMPOSE_CMD := docker compose $(if $(wildcard backend/.env),--env-file backend/.env,)
 
 # Pacotes MCP globais para Agentes de IA
 NODE_NPX_PACKAGES := \
@@ -24,9 +25,9 @@ NODE_NPX_PACKAGES := \
 
 .PHONY: help dev prod start start-prod stop stop-prod restart restart-prod \
         logs logs-prod status health clean clean-cache clean-all \
-        format lint test test-cov migration migrate migrate-down migrate-history run \
+        lint typecheck openapi test test-e2e \
         setup setup-node setup-python install-browsers env check-env clean-env export-env \
-        setup-gemini-hook pull-memory push-memory jail-setup jail-openclaude jail-gemini \
+        pull-memory push-memory jail-setup jail-openclaude jail-gemini \
         check-node check-python check-pip
 
 # Default target
@@ -51,20 +52,12 @@ help: ## Exibir comandos disponíveis
 	@printf "  \033[36m  clean-cache\033[0m      Limpar cache de build Docker\n"
 	@printf "  \033[36m  clean-all\033[0m        Limpar containers e volume do banco\n"
 	@printf "\n"
-	@printf "  \033[1;33m🐍 Desenvolvimento Local\033[0m\n"
-	@printf "  \033[36m  run\033[0m              Rodar API localmente com uvicorn (sem Docker)\n"
-	@printf "\n"
 	@printf "  \033[1;33m🧪 Testes e Qualidade (Zero-Turn)\033[0m\n"
-	@printf "  \033[36m  format\033[0m           Formatar código com Ruff\n"
-	@printf "  \033[36m  lint\033[0m             Verificar e corrigir código com Ruff\n"
-	@printf "  \033[36m  test\033[0m             Executar testes com Pytest\n"
-	@printf "  \033[36m  test-cov\033[0m         Executar testes com relatório de cobertura\n"
-	@printf "\n"
-	@printf "  \033[1;33m🗄️  Banco de Dados / Migrações\033[0m\n"
-	@printf "  \033[36m  migration\033[0m        Gerar nova migração (uso: make migration msg=\"descrição\")\n"
-	@printf "  \033[36m  migrate\033[0m          Aplicar migrações pendentes (Alembic)\n"
-	@printf "  \033[36m  migrate-down\033[0m     Reverter última migração\n"
-	@printf "  \033[36m  migrate-history\033[0m  Ver histórico de migrações\n"
+	@printf "  \033[36m  lint\033[0m             Verificar código com Ruff e import-linter\n"
+	@printf "  \033[36m  typecheck\033[0m        Verificar tipos do backend com ty\n"
+	@printf "  \033[36m  openapi\033[0m          Exportar contrato OpenAPI 3.1\n"
+	@printf "  \033[36m  test\033[0m             Executar testes backend (pytest) e frontend (Karma)\n"
+	@printf "  \033[36m  test-e2e\033[0m         Executar testes End-to-End com Playwright\n"
 	@printf "\n"
 	@printf "  \033[1;33m🤖 Ambiente de IA / Harness / MCPs\033[0m\n"
 	@printf "  \033[36m  setup\033[0m            Instalar dependências Node/Python, browsers e configurar .env\n"
@@ -74,7 +67,6 @@ help: ## Exibir comandos disponíveis
 	@printf "  \033[36m  env\033[0m              Criar arquivo .env baseado no .env.example\n"
 	@printf "  \033[36m  check-env\033[0m        Verificar se o .env existe e chaves não preenchidas\n"
 	@printf "  \033[36m  export-env\033[0m       Instrução para carregar .env no terminal atual\n"
-	@printf "  \033[36m  setup-gemini-hook\033[0m  Configurar git pre-commit hook de memórias e Ruff\n"
 	@printf "  \033[36m  pull-memory\033[0m        Sincronizar memória global para o repositório local\n"
 	@printf "  \033[36m  push-memory\033[0m        Sincronizar memória local para o sistema global\n"
 	@printf "  \033[36m  jail-setup\033[0m         Instalar e configurar o ai-jail (sandbox de IA)\n"
@@ -87,40 +79,40 @@ help: ## Exibir comandos disponíveis
 # ==============================================================================
 
 dev: ## Build e start do ambiente de desenvolvimento
-	@if [ -f "./build.sh" ]; then ./build.sh build dev; else docker compose -f docker-compose.dev.yml up -d --build; fi
+	@if [ -f "./build.sh" ]; then ./build.sh build dev; else $(COMPOSE_CMD) up -d --build; fi
 
 prod: ## Build e start do ambiente de produção
-	@if [ -f "./build.sh" ]; then ./build.sh build prod; else docker compose up -d --build; fi
+	@if [ -f "./build.sh" ]; then ./build.sh build prod; else $(COMPOSE_CMD) up -d --build; fi
 
 start: ## Iniciar containers de desenvolvimento
-	@if [ -f "./build.sh" ]; then ./build.sh start dev; else docker compose -f docker-compose.dev.yml up -d; fi
+	@if [ -f "./build.sh" ]; then ./build.sh start dev; else $(COMPOSE_CMD) up -d; fi
 
 start-prod: ## Iniciar containers de produção
-	@if [ -f "./build.sh" ]; then ./build.sh start prod; else docker compose up -d; fi
+	@if [ -f "./build.sh" ]; then ./build.sh start prod; else $(COMPOSE_CMD) up -d; fi
 
 stop: ## Parar containers de desenvolvimento
-	@if [ -f "./build.sh" ]; then ./build.sh stop dev; else docker compose -f docker-compose.dev.yml down; fi
+	@if [ -f "./build.sh" ]; then ./build.sh stop dev; else $(COMPOSE_CMD) down; fi
 
 stop-prod: ## Parar containers de produção
-	@if [ -f "./build.sh" ]; then ./build.sh stop prod; else docker compose down; fi
+	@if [ -f "./build.sh" ]; then ./build.sh stop prod; else $(COMPOSE_CMD) down; fi
 
 restart: ## Reiniciar containers de desenvolvimento
-	@if [ -f "./build.sh" ]; then ./build.sh restart dev; else docker compose -f docker-compose.dev.yml restart; fi
+	@if [ -f "./build.sh" ]; then ./build.sh restart dev; else $(COMPOSE_CMD) restart; fi
 
 restart-prod: ## Reiniciar containers de produção
-	@if [ -f "./build.sh" ]; then ./build.sh restart prod; else docker compose restart; fi
+	@if [ -f "./build.sh" ]; then ./build.sh restart prod; else $(COMPOSE_CMD) restart; fi
 
 logs: ## Ver logs de desenvolvimento
-	@if [ -f "./build.sh" ]; then ./build.sh logs dev; else docker compose -f docker-compose.dev.yml logs -f; fi
+	@if [ -f "./build.sh" ]; then ./build.sh logs dev; else $(COMPOSE_CMD) logs -f; fi
 
 logs-prod: ## Ver logs de produção
-	@if [ -f "./build.sh" ]; then ./build.sh logs prod; else docker compose logs -f; fi
+	@if [ -f "./build.sh" ]; then ./build.sh logs prod; else $(COMPOSE_CMD) logs -f; fi
 
 status: ## Status de todos os containers
-	@if [ -f "./build.sh" ]; then ./build.sh status; else docker compose ps; fi
+	@if [ -f "./build.sh" ]; then ./build.sh status; else $(COMPOSE_CMD) ps; fi
 
 health: ## Verificar saúde da aplicação
-	@if [ -f "./build.sh" ]; then ./build.sh health; else curl -s http://localhost:8000/health || echo "Aplicação offline"; fi
+	@if [ -f "./build.sh" ]; then ./build.sh health; else curl -fsS http://localhost:8000/livez || echo "Aplicação offline"; fi
 
 clean: ## Limpar recursos Docker
 	@if [ -f "./build.sh" ]; then ./build.sh cleanup; else docker compose down --remove-orphans; fi
@@ -138,36 +130,20 @@ clean-all: ## Limpar containers e volume do banco deste projeto
 # 3. DESENVOLVIMENTO LOCAL & QUALIDADE (Zero-Turn)
 # ==============================================================================
 
-run: ## Rodar API localmente com uvicorn (sem Docker)
-	PYTHONPATH=src uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+lint: ## Verificar código do backend com Ruff e contrato de camadas (import-linter)
+	cd backend && uv run ruff check .
+	cd backend && uv run lint-imports
 
-format: ## Formatar código com Ruff
-	PYTHONPATH=src uv run ruff format src tests
+openapi: ## Exportar contrato OpenAPI 3.1 para docs/api/openapi.json
+	mkdir -p docs/api
+	cd backend && DJANGO_SETTINGS_MODULE=config.settings_test uv run python manage.py spectacular --settings=config.settings_test --format openapi-json --file ../docs/api/openapi.json
 
-lint: ## Verificar e corrigir código com Ruff
-	PYTHONPATH=src uv run ruff check --fix src tests
+typecheck: ## Verificar tipos do backend com ty
+	cd backend && uv run ty check
 
-test: ## Executar testes unitários e de integração
-	PYTHONPATH=src uv run pytest tests/ -v
-
-test-cov: ## Executar testes com relatório de cobertura
-	PYTHONPATH=src uv run pytest tests/ --cov=src --cov-report=term-missing
-
-# ==============================================================================
-# 4. BANCO DE DADOS & MIGRAÇÕES (Alembic)
-# ==============================================================================
-
-migration: ## Gerar nova migração Alembic (uso: make migration msg="descrição")
-	PYTHONPATH=src uv run alembic revision --autogenerate -m "$(msg)"
-
-migrate: ## Aplicar migrações pendentes
-	PYTHONPATH=src uv run alembic upgrade head
-
-migrate-down: ## Reverter última migração
-	PYTHONPATH=src uv run alembic downgrade -1
-
-migrate-history: ## Ver histórico de migrações
-	PYTHONPATH=src uv run alembic history --verbose
+test: ## Executar testes do backend (pytest) e frontend (Angular)
+	cd backend && DJANGO_SETTINGS_MODULE=config.settings_test uv run pytest --ds=config.settings_test -n auto --cov --cov-fail-under=80
+	cd frontend && npm run test:ci
 
 # ==============================================================================
 # 5. AMBIENTE DE IA, HARNESS & MCPS
@@ -252,26 +228,6 @@ pull-memory: ## Sincronizar memória global para o repositório local (Gemini + 
 push-memory: ## Sincronizar memória local para o sistema global (Gemini + OpenClaude)
 	@if [ -f ".gemini/sync-memory.sh" ]; then bash .gemini/sync-memory.sh push; fi
 	@if [ -f ".claude/sync-claude-memory.sh" ]; then bash .claude/sync-claude-memory.sh push; fi
-
-setup-gemini-hook: ## Configurar git pre-commit hook para sincronizar memórias e Ruff
-	@echo "Configurando git pre-commit hook..."
-	@mkdir -p .git/hooks
-	@if [ -f .git/hooks/pre-commit ]; then \
-		echo "Atualizando pre-commit hook existente..."; \
-	else \
-		echo "#!/bin/sh" > .git/hooks/pre-commit; \
-	fi
-	@if ! grep -q "sync-memory.sh pull" .git/hooks/pre-commit; then \
-		echo "if [ -f .gemini/sync-memory.sh ]; then bash .gemini/sync-memory.sh pull; fi" >> .git/hooks/pre-commit; \
-		echo "if [ -f .claude/sync-claude-memory.sh ]; then bash .claude/sync-claude-memory.sh pull; fi" >> .git/hooks/pre-commit; \
-	fi
-	@if ! grep -q "ruff format" .git/hooks/pre-commit; then \
-		echo "PYTHONPATH=src uv run ruff format src tests" >> .git/hooks/pre-commit; \
-		echo "PYTHONPATH=src uv run ruff check --fix src tests" >> .git/hooks/pre-commit; \
-		echo "git add src tests .gemini/memory .claude/memory 2>/dev/null || true" >> .git/hooks/pre-commit; \
-	fi
-	@chmod +x .git/hooks/pre-commit
-	@echo "✅ Pre-commit hook configurado com sucesso."
 
 setup: check-node setup-node install-browsers env check-env ## Instalar dependências, MCPs, browsers e configurar .env
 	@echo ""

@@ -5,10 +5,16 @@ on:
     branches: [ "main" ]
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [ "main" ]
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   test-build-deploy:
@@ -18,10 +24,10 @@ jobs:
         working-directory: ./backend
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
     - name: Set up Python 3.12
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
       with:
         python-version: '3.12'
 
@@ -31,23 +37,30 @@ jobs:
     - name: Install dependencies
       run: uv sync
 
+    - name: Lint (Ruff)
+      run: uv run ruff check .
+
+    - name: Architecture Contracts (import-linter)
+      run: uv run lint-imports
+
+    - name: Type check (ty)
+      run: uv run ty check
+
     - name: Run Tests (Pytest com cobertura)
       env:
-        DJANGO_SETTINGS_MODULE: config.settings
-        # Add minimal dummy env vars for tests if needed
-        SECRET_KEY: "dummy-key-for-tests"
-        DATABASE_URL: "sqlite:///:memory:"
+        DJANGO_SETTINGS_MODULE: config.settings_test
       run: uv run pytest -n auto --cov --cov-report=term-missing
 
-    - name: Google Auth
+    - name: Google Auth (OIDC)
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-      uses: 'google-github-actions/auth@v2'
+      uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # v2
       with:
-        credentials_json: '${{ secrets.GCP_SA_KEY }}'
+        workload_identity_provider: '${{ secrets.WIF_PROVIDER }}'
+        service_account: '${{ secrets.WIF_SERVICE_ACCOUNT }}'
 
     - name: 'Set up Cloud SDK'
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-      uses: 'google-github-actions/setup-gcloud@v2'
+      uses: 'google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f' # v2
 
     - name: 'Configure Docker'
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -56,15 +69,17 @@ jobs:
     - name: Build and Push Container
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       run: |
-        docker build -t southamerica-east1-docker.pkg.dev/portfolio-jornalismo/jornalismo-repo/backend-api:latest .
-        docker push southamerica-east1-docker.pkg.dev/portfolio-jornalismo/jornalismo-repo/backend-api:latest
+        IMAGE="southamerica-east1-docker.pkg.dev/portfolio-jornalismo/jornalismo-repo/backend-api:${{ github.sha }}"
+        docker build -t "$IMAGE" .
+        docker push "$IMAGE"
 
     - name: Deploy to Cloud Run
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       run: |
+        IMAGE="southamerica-east1-docker.pkg.dev/portfolio-jornalismo/jornalismo-repo/backend-api:${{ github.sha }}"
         gcloud run deploy jornalismo-api \
-          --image southamerica-east1-docker.pkg.dev/portfolio-jornalismo/jornalismo-repo/backend-api:latest \
+          --image "$IMAGE" \
           --region southamerica-east1 \
           --allow-unauthenticated \
           --port 8080 \
-          --set-env-vars "DATABASE_URL=${{ secrets.DATABASE_URL }},DEBUG=False,GS_BUCKET_NAME=${{ secrets.GS_BUCKET_NAME }},FIREBASE_PROJECT_ID=portfolio-jornalismo,SECRET_KEY=${{ secrets.DJANGO_SECRET_KEY }},ALLOWED_HOSTS=*"
+          --update-env-vars "^@^DATABASE_URL=${{ secrets.DATABASE_URL }}@DEBUG=False@GS_BUCKET_NAME=${{ secrets.GS_BUCKET_NAME }}@FIREBASE_PROJECT_ID=portfolio-jornalismo@SECRET_KEY=${{ secrets.DJANGO_SECRET_KEY }}@ALLOWED_HOSTS=${{ secrets.ALLOWED_HOSTS }}@ADMIN_EMAILS=${{ secrets.ADMIN_EMAILS }}"
