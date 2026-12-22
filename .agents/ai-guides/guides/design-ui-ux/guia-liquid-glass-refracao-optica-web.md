@@ -291,6 +291,9 @@ O Liquid Glass é visualmente espetacular, mas **não pode degradar a legibilida
 > [!CAUTION]
 > **A regra suprema do texto sobre vidro:** Nunca aplique texto de baixo contraste ou corpo tipográfico fino (`font-weight: 300` ou cinza claro) sobre Liquid Glass. O fundo distorcido requer tipografia de peso firme (`font-weight: 500` a `700`) e cores de altíssimo contraste contra o fundo base.
 
+> [!IMPORTANT]
+> **O estado padrão DEVE passar contraste no pior fundo possível.** `prefers-reduced-transparency` é Baseline Limited (🔴 C, https://webstatus.dev/features/prefers-reduced-transparency, acesso em 2026-12-07): navegadores sem suporte ignoram o bloco 1 e o usuário com "Reduzir transparência" ligado não recebe o fallback. Os safety checks abaixo são reforços, nunca a única garantia. Na homologação, meça o contraste do texto sobre o vidro com fundo branco puro e com fundo preto puro.
+
 #### Os Três Safety Checks de Acessibilidade:
 
 ```css
@@ -369,6 +372,8 @@ Filtros SVG aplicados diretamente a `backdrop-filter` forçam a GPU a renderizar
   }
 }
 ```
+
+> `@supports` só confirma que o navegador **aceita** a declaração sem erro de parse (https://www.w3.org/TR/css-conditional-3/, acesso em 2026-12-07), não que ele renderize a referência SVG dentro de `backdrop-filter`. Trate a refração como melhoria progressiva sobre o blur simples e valide visualmente em Safari, Firefox e Chromium antes de homologar.
 
 ---
 
@@ -490,4 +495,4 @@ Antes de homologar qualquer componente ou superfície construída com Liquid Gla
 | **3** | **Compensação de Saturação** | O filtro inclui `saturate(160% – 200%)` para compensar a perda luminosa da difração.                                          |  [ ]   |
 | **4** | **Luz Especular Superior**   | O elemento conta com borda/sombra interna (`inset 0 1px 0 rgba(255,255,255,...)`) simulando reflexo zenital lapidado.         |  [ ]   |
 | **5** | **Safety Check Sensorial**   | O componente possui `@media (prefers-reduced-transparency: reduce)` que substitui a refração por fundo 100% sólido.           |  [ ]   |
-| **6** | **Legibilidade Tipográfica** | Os textos dentro da superfície possuem peso firme (`font-medium` ou superior) e taxa de contraste WCAG 2.2 AA (≥ 4.5:1).      |  [ ]   |
+| **6** | **Legibilidade Tipográfica** | Os textos dentro da superfície possuem peso firme (`font-medium` ou superior) e contraste WCAG 2.2 AA (≥ 4.5:1) medido contra o trecho de menor contraste do fundo visto através do vidro. |  [ ]   |

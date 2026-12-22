@@ -1,5 +1,8 @@
 ---
+name: modern-web-platform
 description: "Plataforma Web Moderna: HTML/CSS/JS nativos com faixas de suporte A/B/C, fallback obrigatório, prefers-reduced-motion e política de Browser Support."
+version: 1.0.0
+priority: P1
 trigger: model_decision
 paths: ["**/*.css", "**/*.scss", "**/*.html", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte"]
 globs: ["**/*.css", "**/*.scss", "**/*.html", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte"]
@@ -19,7 +22,7 @@ Antes de escrever HTML, CSS ou JS de cliente, consulte `.agents/ai-guides/guides
 4. 🔴 Faixa C (Limited availability): **DEVE** ser só melhoria progressiva; a função principal **DEVE** funcionar sem ele.
 5. **NÃO DEVE** detectar navegador por User-Agent ou versão; detectar o recurso.
 6. **NÃO DEVE** adicionar polyfill pesado ou dependência nova para recurso faixa B/C.
-7. **DEVE** usar `<dialog>` com `showModal()` em modais, com nome acessível, botão de fechar visível e foco visível (WCAG 2.2, 2.4.11).
+7. **DEVE** usar `<dialog>` com `showModal()` em modais, com nome acessível, botão de fechar visível e foco visível e não obscurecido (WCAG 2.2, 2.4.7 e 2.4.11).
 8. **DEVE** tratar `@media (prefers-reduced-motion: reduce)` em toda animação e respeitar `prefers-reduced-transparency` com blur.
 9. **DEVE** animar apenas `transform` e `opacity`; **NÃO DEVE** animar propriedades de layout.
 10. **DEVE** declarar `autocomplete`, `type` e `inputmode` em campos de identidade (em JSX, `autoComplete`).

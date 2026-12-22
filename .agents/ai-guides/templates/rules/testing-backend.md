@@ -20,4 +20,6 @@ Regra sob demanda (`model_decision`): aplique este checklist ao escrever, refato
 ## 2. Cobertura e Qualidade
 - [ ] **Piso de Cobertura (`>= 80%`):** `fail_under >= 80` (ou catraca progressiva sem regressão).
 - [ ] **Zero Flakiness:** relógio, UUIDs e seeds controlados deterministicamente; proibido `sleep` arbitrário em testes.
-- [ ] ** Erros e Casos de Borda:** caminhos infelizes (4xx/5xx, timeouts, violações de domínio) cobertos ao lado do caminho feliz.
+- [ ] **Erros e Casos de Borda:** caminhos infelizes (4xx/5xx, timeouts, violações de domínio) cobertos ao lado do caminho feliz.
+- [ ] **Limites de Payload e Contrato:** testes negativos de `HTTP 413` (limite excedido), `HTTP 400` em formato **RFC 9457** (`application/problem+json`) e diff de contrato OpenAPI sem breaking changes silenciosas.
+- [ ] **Deterministic Simulation Testing (DST):** aplicar com clock/seed determinísticos **exclusivamente** em motores distribuídos/concorrentes (filas, retries, locks, outbox, consenso) — nunca em CRUDs simples.

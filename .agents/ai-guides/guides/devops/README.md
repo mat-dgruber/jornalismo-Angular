@@ -11,8 +11,8 @@ Este diretório estabelece os padrões normativos, arquiteturais e operacionais 
 1. **[CI/CD Defensivo & Pipelines Seguras](guia-devops-ci-cd-pipelines-seguras.md)**
    - Automação determinística via GitHub Actions e GitLab CI.
    - Eliminação de credenciais estáticas de longa duração via federação de identidade OIDC (OpenID Connect).
-   - Fixação rígida por hash SHA-256 de todas as Actions de terceiros.
-   - Segurança da cadeia de suprimentos: conformidade SLSA Level 3, geração de SBOM (Software Bill of Materials no padrão CycloneDX) e assinatura de artefatos com Sigstore/Cosign.
+   - Fixação por SHA completo de commit (40 caracteres hex) de todas as Actions de terceiros.
+   - Segurança da cadeia de suprimentos: conformidade SLSA v1.2 Build L3, geração de SBOM (Software Bill of Materials no padrão CycloneDX) e assinatura de artefatos com Sigstore/Cosign.
    - Estratégias de release e deploy zero-downtime: Progressive Canary e Blue-Green com ArgoCD/Flux.
 
 2. **[Infraestrutura como Código (IaC), Contêineres & Kubernetes](guia-infraestrutura-iac-containers-kubernetes.md)**
@@ -21,7 +21,7 @@ Este diretório estabelece os padrões normativos, arquiteturais e operacionais 
    - Infraestrutura como Código com OpenTofu / Terraform: state backend remoto com criptografia e distributed lease/lock, modularização DRY, detecção contínua de drifts e linting via TFLint.
 
 3. **[Observabilidade, Telemetria & Engenharia SRE](guia-observabilidade-sre-telemetria.md)**
-   - As 3 Colunas da Telemetria: Logs estruturados em formato JSON com correlação de traces, métricas RED (Rate, Errors, Duration) e traces distribuídos via OpenTelemetry e W3C Baggage.
+   - As 3 Colunas da Telemetria: Logs estruturados em formato JSON com correlação de traces, métricas RED (Rate, Errors, Duration) e traces distribuídos via OpenTelemetry e W3C Trace Context (`traceparent`), com W3C Baggage só para contexto de negócio, nunca PII.
    - Engenharia de Confiabilidade de Sites (SRE): Indicadores de Nível de Serviço (SLIs), Objetivos de Nível de Serviço (SLOs com alvo $\ge 99.9\%$), orçamentos de erro (*Error Budgets*) e alertas baseados em taxa de queima (*Multi-Window Multi-Burn-Rate Alerts*).
    - Gestão de Incidentes: Runbooks executáveis, automação de mitigação e cultura de Post-mortems Blameless.
 
@@ -41,6 +41,6 @@ A governança corporativa avalia todas as equipes técnicas através das quatro 
 ---
 
 ## 🤖 Especialistas & Ferramentas Associadas
-- **Auditor Especializado (Read-Only):** [`agents/devops-reviewer.md`](file:///Users/matheus.diniz_1/Documents/GitHub/ai-guides/agents/devops-reviewer.md)
-- **Implementador Especializado (Read-Write):** [`agents/devops-engineer.md`](file:///Users/matheus.diniz_1/Documents/GitHub/ai-guides/agents/devops-engineer.md)
-- **Skill de Auditoria & Linters:** [`/devops-audit`](file:///Users/matheus.diniz_1/Documents/GitHub/ai-guides/skills/devops/devops-audit/SKILL.md)
+- **Auditor Especializado (Read-Only):** [`agents/devops-reviewer.md`](../../agents/devops-reviewer.md)
+- **Implementador Especializado (Read-Write):** [`agents/devops-engineer.md`](../../agents/devops-engineer.md)
+- **Skill de Auditoria & Linters:** [`/devops-audit`](../../skills/devops/devops-audit/SKILL.md)

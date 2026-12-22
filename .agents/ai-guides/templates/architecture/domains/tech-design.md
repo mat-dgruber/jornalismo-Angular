@@ -46,6 +46,7 @@
     *   HTTP 403 (`Forbidden`): Usuário autenticado sem permissão para o recurso
     *   HTTP 404 (`Not Found`): Registro ou entidade não encontrada
     *   HTTP 409 (`Conflict`): Violação de unicidade ou concorrência
+    *   HTTP 413 (`Payload Too Large`): Corpo da requisição ou formulário excede o limite configurado
     *   HTTP 422 (`Unprocessable Entity`): Falha de validação semântica de regras de negócio
     *   HTTP 500 (`Internal Server Error`): Erro inesperado interno
 
@@ -53,3 +54,12 @@
 
 ## 5. Resiliência, Filas e Eventos Assíncronos
 [Descreva se o domínio publica/consome eventos assíncronos (Message Brokers / Queues), políticas de retry com backoff exponencial, chave de idempotência e timeouts.]
+
+---
+
+## 6. Contratos de Dados (Datasets & Consumo Analítico/IA)
+[Documente datasets, tabelas ou tópicos expostos por este domínio para consumo por outros serviços, Lakehouse ou agentes de IA.]
+
+| Dataset / Tabela / Tópico | Owner | Schema Versionado & Semântica de Colunas | Classificação PII / LGPD | SLAs (Frescor, Completude, Disponibilidade) | Política de Evolução Compatível |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `app.<entidade>` *(exemplo)* | Time do Domínio | `v1` — descrever campos-chave e significados | Dados pessoais mascarados; retenção 5 anos | Frescor ≤ 15min, Completude ≥ 99,9% | Apenas adições opcionais; breaking changes exigem nova versão + janela de depreciação |

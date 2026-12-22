@@ -144,7 +144,7 @@ describe('Renderer: PreferencesView', () => {
 
 ## 5. Testes End-to-End (E2E) com Playwright Electron
 
-O padrão corporativo para testes E2E em Desktop utiliza a API `_electron` do **Playwright**:
+O padrão corporativo para testes E2E em Desktop utiliza a API `_electron` do **Playwright** — marcada como *experimental* pelo próprio Playwright (https://playwright.dev/docs/api/class-electron, acesso em 2026-12-07); fixe a versão de `@playwright/test` e revise o changelog a cada upgrade:
 
 ```typescript
 // test/e2e/window-management.spec.ts
@@ -172,6 +172,26 @@ test.describe('E2E: Gerenciamento de Janelas e Diálogos', () => {
     expect(bounds.height).toBeGreaterThanOrEqual(600);
 
     // Teardown gracioso
+    await electronApp.close();
+  });
+
+  test('deve isolar o renderer do Node.js (nodeIntegration: false + contextIsolation: true)', async () => {
+    // Arrange
+    const electronApp = await electron.launch({
+      args: [path.join(__dirname, '../../out/main/index.js')]
+    });
+    const window = await electronApp.firstWindow();
+
+    // Act: inspeciona o mundo principal do renderer
+    const exposto = await window.evaluate(() => ({
+      require: typeof (globalThis as any).require,
+      process: typeof (globalThis as any).process
+    }));
+
+    // Assert: APIs Node não vazam para o renderer (checklist itens 2-4:
+    // https://www.electronjs.org/docs/latest/tutorial/security, acesso em 2026-12-07)
+    expect(exposto).toEqual({ require: 'undefined', process: 'undefined' });
+
     await electronApp.close();
   });
 });

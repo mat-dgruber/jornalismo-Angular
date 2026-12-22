@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Padrão](https://img.shields.io/badge/Padrão-Electron%20v30+%20%7C%20Chromium%20Sandbox-3B82F6?style=for-the-badge)](../../README.md)
+[![Padrão](https://img.shields.io/badge/Padrão-Electron%2043–45%20%7C%20Chromium%20Sandbox-3B82F6?style=for-the-badge)](../../README.md)
 [![Status](https://img.shields.io/badge/Status-Normativo%20Corporativo-10B981?style=for-the-badge)](../../README.md)
 [![Plataformas](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20%7C%20Linux-6366F1?style=for-the-badge)](../../README.md)
 
@@ -11,6 +11,8 @@
 </p>
 
 </div>
+
+> **Versão do Electron:** o time do Electron suporta apenas as 3 últimas linhas estáveis (43, 44 e 45 em dez/2026); migre um major por vez. Fonte: [Electron Releases Timeline](https://www.electronjs.org/docs/latest/tutorial/electron-timelines) (acesso em 2026-12-07).
 
 ---
 
@@ -129,7 +131,8 @@ const api: DesktopAPI = {
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
   loadPreferences: () => ipcRenderer.invoke("settings:load"),
   savePreferences: (prefs: UserPreferences) => {
-    // Sanitização e validação preliminar antes de enviar
+    // Checagem de conveniência (feedback rápido). NÃO é fronteira de confiança:
+    // o Main Process revalida sender e payload.
     if (!prefs || typeof prefs.theme !== "string") {
       return Promise.reject(new Error("Payload de preferências inválido."));
     }
@@ -140,22 +143,47 @@ const api: DesktopAPI = {
 contextBridge.exposeInMainWorld("desktopAPI", api);
 ```
 
-Registro no **Main Process**:
+Registro no **Main Process** — a fronteira de confiança real. Todo handler valida o remetente pela **origem** do frame (`event.senderFrame.origin`) contra uma allowlist e revalida o payload, pois um renderer comprometido pode chamar `ipcRenderer.invoke` sem passar pela checagem do preload (checklist "17. Validate the sender of all IPC messages": https://www.electronjs.org/docs/latest/tutorial/security, acesso em 2026-12-06):
 
 ```typescript
 // src/main/ipc-handlers.ts
-import { ipcMain, app } from "electron";
+import { ipcMain, app, type IpcMainInvokeEvent } from "electron";
 import type { UserPreferences } from "../common/ipc-contracts";
 
-export function registerIPCHandlers(): void {
-  ipcMain.handle("app:get-version", () => app.getVersion());
+// Origem da UI empacotada (servida via protocol.handle em esquema customizado).
+const APP_ORIGIN = "app://main";
 
-  ipcMain.handle("settings:load", async (): Promise<UserPreferences> => {
+function assertTrustedSender(event: IpcMainInvokeEvent): void {
+  // Use a origem, não a URL: about:blank, blob: e documentos sandboxed não identificam quem os controla;
+  // o frame pode ser null se já foi destruído.
+  if (event.senderFrame?.origin !== APP_ORIGIN) {
+    throw new Error("Remetente IPC não autorizado.");
+  }
+}
+
+function isUserPreferences(value: unknown): value is UserPreferences {
+  if (typeof value !== "object" || value === null) return false;
+  const p = value as Record<string, unknown>;
+  return ["light", "dark", "system"].includes(p.theme as string) && typeof p.autoLaunch === "boolean";
+}
+
+export function registerIPCHandlers(): void {
+  ipcMain.handle("app:get-version", (event) => {
+    assertTrustedSender(event);
+    return app.getVersion();
+  });
+
+  ipcMain.handle("settings:load", async (event): Promise<UserPreferences> => {
+    assertTrustedSender(event);
     // Busca no repositório / store local seguro
     return { theme: "system", autoLaunch: true };
   });
 
-  ipcMain.handle("settings:save", async (_event, prefs: UserPreferences) => {
+  ipcMain.handle("settings:save", async (event, prefs: unknown) => {
+    assertTrustedSender(event);
+    if (!isUserPreferences(prefs)) {
+      throw new Error("Payload de preferências inválido.");
+    }
     // Salvar em banco ou arquivo local com tratamento de erro
     return { success: true };
   });
@@ -200,6 +228,16 @@ Adota-se o padrão **Typed IPC com Geração Automática de Contratos**:
    const config = await commands.getConfig(); // 100% tipado com autocomplete!
    ```
    Qualquer alteração de campo ou tipo na estrutura Rust quebra imediatamente a compilação do TypeScript no CI, impedindo bugs de incompatibilidade em produção.
+4. **Capabilities e Permissions (fronteira de segurança):**
+   Tipagem não é autorização. Conceda a cada janela (por *label*, não título) só as permissões necessárias em `src-tauri/capabilities/*.json`; por padrão, os comandos do app ficam acessíveis a todas as janelas — restrinja com `AppManifest::commands` no `build.rs`. A API só é exposta a origens remotas se declaradas em `"remote": { "urls": [...] }`. Fonte: https://v2.tauri.app/security/capabilities/ (acesso em 2026-12-07).
+   ```json
+   {
+     "$schema": "../gen/schemas/desktop-schema.json",
+     "identifier": "main-capability",
+     "windows": ["main"],
+     "permissions": ["core:default"]
+   }
+   ```
 
 ---
 
@@ -213,6 +251,8 @@ O surgimento de tela branca ("white flash") ocorre quando o Chromium exibe a jan
 // src/main/window.ts
 import { BrowserWindow, shell } from "electron";
 import path from "path";
+
+const EXTERNAL_HOSTS = new Set(["docs.empresa.com", "suporte.empresa.com"]);
 
 export function createMainWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -233,10 +273,12 @@ export function createMainWindow(): BrowserWindow {
     mainWindow.show();
   });
 
-  // 4. Bloqueia aberturas acidentais de links externos em novas janelas do app
+  // 4. Nega novas janelas; só repassa ao navegador do SO HTTPS de hosts da allowlist
+  //    (nunca shell.openExternal com conteúdo não confiável — ver guia de segurança desktop, §6)
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https://")) {
-      shell.openExternal(url); // Abre no navegador padrão do SO
+    const parsed = URL.canParse(url) ? new URL(url) : null;
+    if (parsed?.protocol === "https:" && EXTERNAL_HOSTS.has(parsed.hostname)) {
+      void shell.openExternal(parsed.href); // Abre no navegador padrão do SO
     }
     return { action: "deny" };
   });
@@ -281,14 +323,21 @@ app.on("window-all-closed", () => {
 
 ### 5.1 Bloqueio de Múltiplas Instâncias (`requestSingleInstanceLock`)
 
+Fonte da API (`second-instance`, `open-url`, `setAsDefaultProtocolClient`): [electronjs.org/docs/latest/api/app](https://www.electronjs.org/docs/latest/api/app) (acesso em 2026-12-07).
+
 Evita corrupção de arquivos de banco SQLite causados por duas instâncias do app escrevendo no mesmo diretório de dados:
 
 ```typescript
 // src/main/single-instance.ts
-import { app } from "electron";
+import { app, type BrowserWindow } from "electron";
+import { sanitizeDeepLink } from "./deep-link"; // guia de segurança desktop, §7
 
+type DeepLink = NonNullable<ReturnType<typeof sanitizeDeepLink>>;
+
+// Chame antes de `app.whenReady()`: no macOS, o `open-url` que abriu o app chega cedo.
 export function setupSingleInstance(
-  onSecondInstance: (url?: string) => void,
+  getMainWindow: () => BrowserWindow | null,
+  onDeepLink: (link: DeepLink) => void,
 ): boolean {
   const hasLock = app.requestSingleInstanceLock();
 
@@ -297,12 +346,26 @@ export function setupSingleInstance(
     return false;
   }
 
+  // Deep link é entrada não confiável: só segue adiante se passar no allowlist
+  const handle = (rawUrl?: string) => {
+    const link = rawUrl ? sanitizeDeepLink(rawUrl) : null;
+    if (link) onDeepLink(link);
+  };
+
+  // Windows/Linux: a URL chega como argumento da segunda instância
   app.on("second-instance", (_event, commandLine) => {
-    // Extrai parâmetros e URL schemes enviados no Windows/Linux
-    const deepLinkUrl = commandLine.find((arg) => arg.startsWith("meuapp://"));
-    onSecondInstance(deepLinkUrl);
+    const win = getMainWindow();
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus(); // checklist: foco na janela existente
+    }
+    handle(commandLine.find((arg) => arg.startsWith("meuapp://")));
   });
 
+  // macOS: a URL chega pelo evento open-url (exige CFBundleURLTypes no Info.plist)
+  app.on("open-url", (_event, url) => handle(url));
+
+  app.setAsDefaultProtocolClient("meuapp");
   return true;
 }
 ```
@@ -384,6 +447,7 @@ nsis:
 | **Segurança**       | `nodeIntegration: false`, `contextIsolation: true` e `sandbox: true` ativos. |  [ ]   |
 | **CSP**             | Content Security Policy declarada impedindo scripts inline e `eval()`.       |  [ ]   |
 | **Navegação**       | `setWindowOpenHandler` bloqueia links externos não autorizados.              |  [ ]   |
+| **Fuses**           | `@electron/fuses`: `RunAsNode` e `EnableNodeCliInspectArguments` desligados; `EnableEmbeddedAsarIntegrityValidation` e `OnlyLoadAppFromAsar` ligados ([docs](https://www.electronjs.org/docs/latest/tutorial/fuses), acesso em 2026-12-07). |  [ ]   |
 | **Inicialização**   | Janela oculta com `show: false` até o evento `ready-to-show`.                |  [ ]   |
 | **Instância Única** | `requestSingleInstanceLock()` ativo com foco na janela existente.            |  [ ]   |
 | **macOS**           | Binários assinados com Apple Developer ID e notarizados via `notarytool`.    |  [ ]   |

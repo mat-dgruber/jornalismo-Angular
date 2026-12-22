@@ -220,7 +220,7 @@ function analyzeCommand(command) {
     const unquotedSubcmd = subcmd.replace(/["']/g, '').trim();
 
     // Se o sub-comando sem aspas iniciar com comandos informativos/seguros e sem command substitution, ignora
-    const hasSubstitution = /\$\(|`/.test(subcmd);
+    const hasSubstitution = /\$\(|`|[<>]\(|\s--pre[=\s]|\s-(exec|execdir|ok)\s/.test(subcmd);
     const isSafe = SAFE_COMMANDS.some(
       (safe) => cleanSubcmd === safe || cleanSubcmd.startsWith(safe + ' ') || cleanSubcmd.startsWith(safe + '\t')
     );

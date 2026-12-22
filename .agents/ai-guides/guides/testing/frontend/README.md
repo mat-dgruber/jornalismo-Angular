@@ -15,7 +15,7 @@
 
 ## ⚙️ Heurísticas Executáveis
 
-Bloco lido pelo `/setup` e por `skills/setup/scripts/verify_setup.py`. `when`/`verify` são shell (cwd = raiz do projeto ou do app frontend, `AI_GUIDES_RUNTIME` aponta para `.agents/ai-guides`). Ativam com `package.json`; o runner (Angular/Karma, Vitest ou Jest) é detectado pelo agente no `do`. Os 4 guias abaixo são o conteúdo normativo que cada heurística referencia.
+Bloco lido pelo `/setup` e por `skills/setup/scripts/verify_setup.py`. `when`/`verify` são shell (cwd = raiz do projeto ou do app frontend, `AI_GUIDES_RUNTIME` aponta para `.agents/ai-guides`). Ativam com `package.json`; o runner (Angular/Vitest — padrão no Angular 21+, Angular/Karma — legado, Vitest ou Jest) é detectado pelo agente no `do`. Os 4 guias abaixo são o conteúdo normativo que cada heurística referencia.
 
 ```yaml heuristics
 guide: testing-frontend
@@ -142,7 +142,7 @@ heuristics:
 ```text
 guides/testing/frontend/
 ├── test-writing-standards.md      ──> Padrões para componentes, Signals, mocks HTTP e a11y
-├── test-execution-guide.md        ──> Execução de testes unitários (Karma/Vitest) e E2E (Playwright)
+├── test-execution-guide.md        ──> Execução de testes unitários (Vitest; Karma legado) e E2E (Playwright)
 ├── troubleshooting.md             ──> Resolução de flaky tests, timing issues e problemas de DOM
 └── test-modernization-plan.md     ──> Plano de migração de testes legados para stacks modernas
 ```
@@ -151,7 +151,7 @@ guides/testing/frontend/
 
 ## 📋 Detalhamento dos Guias
 
-> ⚙️ Este README carrega as heurísticas `TESTF-01..08` (slug `testing-frontend`), aplicadas pelo `/setup` via `setup-testing-frontend`. Os guias abaixo são o conteúdo normativo referenciado por elas.
+> ⚙️ Este README carrega as heurísticas `TESTF-01..09` (slug `testing-frontend`), aplicadas pelo `/setup` via `setup-testing-frontend`. Os guias abaixo são o conteúdo normativo referenciado por elas.
 
 
 | Guia Técnico | Descrição & Propósito |

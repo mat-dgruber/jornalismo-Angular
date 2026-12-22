@@ -470,20 +470,23 @@ O ecossistema Android corporativo padroniza a gestão de builds através do **Gr
 - **Tipagem Segura em Builds:** O Kotlin DSL oferece auto-complete, verificação estática de tipos e refatoração assistida pela IDE nos scripts de compilação.
 - **Centralização de Dependências:** O arquivo `libs.versions.toml` centraliza versões de bibliotecas, plugins e bundles em um único ponto da base de código:
   ```toml
+  # Placeholders: use as versões estáveis atuais (não fixe números copiados de guias).
   [versions]
-  kotlin = "2.0.21"
-  compose = "1.7.5"
-  hilt = "2.52"
+  agp = "<estável atual, 9.x+>"
+  composeBom = "<estável atual>"
+  hilt = "<estável atual>"
 
   [libraries]
-  androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "compose" }
+  androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+  androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" } # versão vem do BOM
   hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 
   [plugins]
-  android-application = { id = "com.android.application", version = "8.7.1" }
-  kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+  android-application = { id = "com.android.application", version.ref = "agp" }
   hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
   ```
+- **Kotlin embutido no AGP 9+:** o AGP 9 já traz o Kotlin Gradle Plugin como dependência de runtime; o plugin `org.jetbrains.kotlin.android` é incompatível com a nova DSL e não deve ser declarado. Fonte: [AGP 9.0 release notes](https://developer.android.com/build/releases/agp-9-0-0-release-notes) (acesso em 2026-12-07).
+- **Compose via BOM:** declare só a versão do BOM e omita as versões das bibliotecas Compose (`implementation(platform(libs.androidx.compose.bom))`). Fonte: [Compose BOM](https://developer.android.com/develop/ui/compose/bom) (acesso em 2026-12-07).
 
 #### Injeção de Dependências com Hilt:
 O **Hilt** (construído sobre o Dagger) é a solução padrão prescrita pelo Google para injeção de dependência no Android:
@@ -515,6 +518,11 @@ Em compilações de `release`, o compilador R8 executa minificação, encolhimen
 
 #### Kotlin Multiplatform (KMP):
 Para projetos com compartilhamento de código entre Android e iOS, o KMP permite compartilhar 100% da lógica de negócio (Domínio, Repositórios, Regras de Validação, Networking com Ktor e Banco de Dados com Room/SQLDelight) enquanto preserva interfaces de usuário totalmente nativas (Compose no Android e SwiftUI no iOS).
+
+#### Android 16 (targetSdk 36): Edge-to-Edge e Predictive Back Obrigatórios:
+- **Edge-to-edge sem opt-out:** com `targetSdk 36`, o atributo `R.attr#windowOptOutEdgeToEdgeEnforcement` é deprecado e desativado. Chame `enableEdgeToEdge()` na Activity e aplique os insets do sistema (`WindowInsets.safeDrawing` no Compose) para que conteúdo e alvos de toque não fiquem sob as barras do sistema.
+- **Predictive back por padrão:** em Android 16+ com `targetSdk 36`, `onBackPressed` não é mais chamado e `KEYCODE_BACK` não é despachado. Migre a interceptação do voltar para `OnBackPressedCallback` (Views) ou `BackHandler`/`PredictiveBackHandler` (Compose).
+- Fontes: [Behavior changes: Android 16](https://developer.android.com/about/versions/16/behavior-changes-16), [Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge) e [Predictive back](https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture) (acesso em 2026-12-07).
 
 #### Tooling de Agentes com Android CLI e Compose Preview:
 No ciclo de desenvolvimento assistido por agentes de IA e automação de terminal, integre as seguintes ferramentas canônicas:
@@ -592,7 +600,7 @@ No SwiftUI, a interface é expressa como uma árvore de estruturas imutáveis em
   ```
 
 #### Gerenciamento de Estado no SwiftUI:
-- **`@State`:** Propriedade local privada owned pela própria View para armazenar estados efêmeros simples.
+- **`@State`:** Propriedade local privada pertencente à própria View para armazenar estados efêmeros simples.
 - **`@Binding`:** Cria uma conexão bidirecional de leitura e escrita para um estado cujo dono é uma view ancestral.
 - **Macro `@Observable` (iOS 17+):** Padrão moderno de observabilidade. Substitui o antigo `ObservableObject` e `@Published`, permitindo que o SwiftUI rastreie acessos a propriedades individuais com granularidade fina.
 - **`@Environment`:** Permite injetar dependências globais e valores de configuração de sistema (ex.: esquema de cores, tamanho de fonte) na hierarquia de visualizações.
@@ -611,6 +619,11 @@ NavigationStack(path: $navigationPath) {
     }
 }
 ```
+
+#### iOS 26+: Liquid Glass e Exigências de SDK:
+- **SDK obrigatório:** desde 28/04/2026, uploads ao App Store Connect exigem Xcode 26+ com SDK iOS 26 (ou iPadOS/tvOS/visionOS/watchOS 26). Fonte: [Upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) (acesso em 2026-12-07).
+- **Liquid Glass:** ao compilar com o SDK 26, os componentes padrão do sistema (barras, abas, sheets, controles) adotam o novo material automaticamente. Prefira-os a barras opacas customizadas e revise contraste e legibilidade sobre o material. Fonte: [Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/liquid-glass) (acesso em 2026-12-07).
+- **`UIDesignRequiresCompatibility` é paliativo:** a chave do Info.plist que mantém o visual anterior é ignorada ao compilar para iOS/iPadOS/macOS/tvOS 27 ou posterior. Não a trate como solução definitiva. Fonte: [UIDesignRequiresCompatibility](https://developer.apple.com/documentation/bundleresources/information-property-list/uidesignrequirescompatibility) (acesso em 2026-12-07).
 
 ---
 
@@ -676,13 +689,14 @@ final class TaskListViewModel {
     var isLoading = false
     var errorMessage: String?
 
-    func loadTasks(using client: TaskApiClient, in context: ModelContext) async {
+    // `url` injetada (sem force unwrap); `dto.id` preservado para o `.unique` fazer upsert em vez de duplicar.
+    func loadTasks(from url: URL, using client: TaskApiClient, in context: ModelContext) async {
         isLoading = true
         errorMessage = nil
         do {
-            let dtos = try await client.fetchTasks(from: URL(string: "https://api.cpb.com.br/tasks")!)
+            let dtos = try await client.fetchTasks(from: url)
             for dto in dtos {
-                context.insert(TaskEntity(title: dto.title, isCompleted: dto.done))
+                context.insert(TaskEntity(id: dto.id, title: dto.title, isCompleted: dto.done))
             }
             try context.save()
         } catch {
@@ -771,9 +785,16 @@ graph LR
 
 #### Exemplo em BLoC / Cubit:
 ```dart
-// Estado Imutável Fechado
-sealed class TaskState {}
-final class TaskLoading extends TaskState {}
+import 'dart:developer' show log;
+
+// Estado Imutável Fechado (construtores const exigem super const:
+// https://dart.dev/tools/diagnostics/const_constructor_with_non_const_super, acesso em 2026-12-06)
+sealed class TaskState {
+  const TaskState();
+}
+final class TaskLoading extends TaskState {
+  const TaskLoading();
+}
 final class TaskSuccess extends TaskState {
   final List<TaskItem> tasks;
   const TaskSuccess(this.tasks);
@@ -787,15 +808,17 @@ final class TaskError extends TaskState {
 class TaskCubit extends Cubit<TaskState> {
   final TaskRepository _repository;
   
-  TaskCubit(this._repository) : super(TaskLoading());
+  TaskCubit(this._repository) : super(const TaskLoading());
 
   Future<void> loadTasks() async {
-    emit(TaskLoading());
+    emit(const TaskLoading());
     try {
       final items = await _repository.fetchTasks();
       emit(TaskSuccess(items));
-    } catch (e) {
-      emit(TaskError(e.toString()));
+    } catch (e, st) {
+      // e.toString() vaza detalhes internos (URLs, SQL, stack) na UI: logue e mostre mensagem de domínio.
+      log('loadTasks falhou', error: e, stackTrace: st);
+      emit(const TaskError('Não foi possível carregar as tarefas.'));
     }
   }
 }
@@ -1045,7 +1068,7 @@ A validação de software mobile obedece à pirâmide pragmática de testes:
 
 O binário distribuído para as lojas reside em um ambiente não confiável e pode ser inspecionado por ferramentas de análise estática e dinâmica:
 - **Zero Segredos em Código Fonte:** Nunca embarque chaves privadas de API, segredos de webhook ou senhas mestras no binário compilado. Qualquer segredo embutido em código mobile pode ser extraído em segundos.
-- **Armazenamento Seguro de Sessão:** Tokens de autenticação (JWT) e identificadores confidenciais devem ser armazenados exclusivamente no **Keychain** (iOS), **Keystore + EncryptedSharedPreferences** (Android) ou via **Expo SecureStore**. O uso de `AsyncStorage` ou `UserDefaults` para dados confidenciais é proibido.
+- **Armazenamento Seguro de Sessão:** Tokens de autenticação (JWT) e identificadores confidenciais devem ser armazenados exclusivamente no **Keychain** (iOS), **Android Keystore** (chave AES-GCM não exportável que cifra os valores via `javax.crypto.Cipher` antes de persistir em DataStore; `EncryptedSharedPreferences` está deprecado desde security-crypto 1.1.0, conforme [developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences](https://developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences), acesso em 2026-12-07) ou via **Expo SecureStore**. O uso de `AsyncStorage` ou `UserDefaults` para dados confidenciais é proibido.
 - **Comunicação Segura:** Toda comunicação deve ocorrer estritamente sobre HTTPS TLS 1.3 com validação de certificados.
 - **Proteção de Superfícies Externas:** Deep links, Universal Links, arquivos anexados e WebViews devem ser tratados como entradas potencialmente maliciosas. Nunca envie tokens de sessão em URLs.
 - **Ofuscação:** Habilite **R8** (Android) e strip de símbolos de depuração em compilações de release.
@@ -1057,7 +1080,7 @@ O binário distribuído para as lojas reside em um ambiente não confiável e po
 Nem todo aplicativo precisa de escrita offline irrestrita. Classifique os requisitos por ação:
 1. **Cache de Leitura:** Armazena um snapshot recente no banco local com timestamp. Caso não haja conexão, o snapshot é exibido acompanhado de um indicador visual de "conteúdo offline".
 2. **Escrita com Local Outbox:** Modificações efetuadas offline são gravadas em uma tabela de eventos pendentes (*Outbox*) com status `PENDING`. Um serviço em segundo plano sincroniza os eventos quando a conectividade for restabelecida.
-3. **Idempotência de Requisições:** Toda requisição mutável enviada com retry após timeout deve incluir um cabeçalho `Idempotency-Key` (UUIDv4) gerado na origem para impedir duplicações no servidor.
+3. **Idempotência de Requisições:** Toda requisição mutável enviada com retry após timeout deve incluir um cabeçalho `Idempotency-Key` (UUIDv7, padrão de identificadores de `guides/database/`) gerado na origem para impedir duplicações no servidor.
 4. **Estratégias de Conflito:**
    - *Server-Wins:* O servidor é a autoridade absoluta (obrigatório para estoque, pagamentos e dados cadastrais).
    - *Client-Wins:* A alteração mais recente sobrescreve (adequado apenas para notas e rascunhos pessoais).
@@ -1092,6 +1115,7 @@ A interface móvel opera com um orçamento de frame estrito de **16.6 ms** (60 F
 - [ ] **Ergonomia e Telas Diversas:** O layout se adapta perfeitamente a telas compactas (iPhone SE), telas padrão e telas de tablets/dobráveis, respeitando safe areas?
 - [ ] **Acessibilidade Universal:** VoiceOver e TalkBack navegam por todos os fluxos críticos com foco e descrições coerentes? A interface suporta aumento de fonte de 200% sem cortes de texto?
 - [ ] **Proteção de Segredos:** A varredura estática confirmou que não há tokens, senhas ou URLs de homologação embutidas no binário final?
+- [ ] **Páginas de 16 KB (Android):** Binários nativos (`.so` de NDK, Flutter ou libs nativas do React Native) estão alinhados a 16 KB (verificar com o APK Analyzer)? Apps com `targetSdk 35+` precisam suportar páginas de 16 KB no Google Play; a partir de 01/02/2027, updates sem esse suporte não poderão ser publicados. Fonte: [Support 16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) (acesso em 2026-12-07).
 - [ ] **Build Assinado e Configuração:** Chaves de assinatura de produção (*Release Keystore* e certificados Apple) estão armazenadas de forma segura em CI/CD, com políticas de privacidade e declarações das lojas em conformidade?
 
 ---

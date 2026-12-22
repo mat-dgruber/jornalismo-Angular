@@ -158,7 +158,7 @@ A política de cada projeto pode ser mais restrita ou mais aberta (§4). O padr�
 
 ### 🧱 3. Matriz Legado → Nativo Moderno
 
-Faixas conferidas contra os guias do upstream no snapshot citado. Recursos sem status confirmado no snapshot estão na lista do fim da seção e **não têm faixa atribuída**.
+Faixas conferidas contra os guias do upstream no snapshot citado. Recursos sem status confirmado no snapshot estão na lista do fim da seção e **não têm faixa atribuída**. As linhas de `light-dark()`, `text-wrap` (`balance`/`pretty`), `@scope`, CSS nesting e `color-mix()` foram reconferidas na API do webstatus.dev (`https://api.webstatus.dev/v1/features/<id>`, acesso em 2026-12-07).
 
 #### 3.1 Overlays e interação
 
@@ -182,9 +182,13 @@ Faixas conferidas contra os guias do upstream no snapshot citado. Recursos sem s
 | Alinhar filhos de grid aninhado com JS | `subgrid` | 🟢 A |
 | Altura de tela cheia com `100vh` | `dvh`/`svh`/`lvh` | 🟢 A |
 | Easing por biblioteca | `linear()` | 🟢 A |
-| Duas folhas de tema ou classes por tema | `light-dark()` com `color-scheme` | 🟡 B |
+| Duas folhas de tema ou classes por tema | `light-dark()` com `color-scheme` | 🟢 A |
 | Bibliotecas de cálculo de cor | Cores relativas (`oklch(from ...)`) | 🟡 B |
-| Quebra de título "balanceada" com JS | `text-wrap: balance` | 🟡 B |
+| Quebra de título "balanceada" com JS | `text-wrap: balance` | 🟢 A |
+| Viúvas e órfãs em parágrafos ajustadas à mão | `text-wrap: pretty` | 🔴 C |
+| Pré-processador só para aninhar seletores | CSS nesting | 🟢 A |
+| Variações de cor pré-calculadas (Sass `mix()`) | `color-mix()` | 🟢 A |
+| BEM/CSS Modules só para limitar o alcance do seletor | `@scope` | 🟡 B |
 | Campo que cresce com o conteúdo via JS | `field-sizing: content` | 🟡 B |
 | Barra de rolagem custom por JS | `scrollbar-color`, `scrollbar-width` | 🟡 B |
 | Animar para `height: auto` com JS | `interpolate-size` / `calc-size()` | 🔴 C |
@@ -221,6 +225,8 @@ Faixas conferidas contra os guias do upstream no snapshot citado. Recursos sem s
 | Pré-carregar a próxima página com `link rel=prefetch` | Speculation Rules | 🔴 C |
 | Diagnosticar INP às cegas | Long Animation Frames (LoAF) | 🔴 C |
 
+> Metas de Core Web Vitals no p75 das visitas, separado por mobile e desktop: LCP ≤ 2,5 s, INP ≤ 200 ms e CLS ≤ 0,1 (https://web.dev/articles/vitals, acesso em 2026-12-07).
+
 #### 3.6 Segurança no cliente
 
 | Em vez de | Prefira | Faixa |
@@ -237,7 +243,7 @@ Faixas conferidas contra os guias do upstream no snapshot citado. Recursos sem s
 | Estilizar partes internas de web components com hacks de CSS | `::part()` (shadow parts) | 🟢 A |
 | Mover nó do DOM perdendo estado (iframe, vídeo, foco) | `moveBefore()` | 🔴 C |
 
-**Sem faixa verificada no snapshot** (consulte o upstream antes de recomendar): `@scope`, CSS nesting, `color-mix()`, SRI em `<link>`/`<script>`, bfcache e `text-wrap: pretty`.
+**Sem faixa verificada no snapshot** (consulte o upstream antes de recomendar): SRI em `<link>`/`<script>` e bfcache.
 
 ---
 
@@ -260,10 +266,9 @@ Exemplos de políticas alternativas: "Baseline 2024", "sem polyfills; usar fallb
 
 ```css
 /* Faixa B: detecção e fallback de poucas linhas */
-:root { color-scheme: light dark; --bg: #fff; --fg: #111; }
-@media (prefers-color-scheme: dark) { :root { --bg: #111; --fg: #eee; } }
-@supports (color: light-dark(#fff, #000)) {
-  :root { --bg: light-dark(#fff, #111); --fg: light-dark(#111, #eee); }
+textarea { min-block-size: 6em; resize: vertical; }
+@supports (field-sizing: content) {
+  textarea { field-sizing: content; resize: none; }
 }
 ```
 
@@ -288,9 +293,9 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
 Toda recomendação de animação deste guia (`@starting-style`, View Transitions, animações dirigidas por rolagem) **DEVE**:
 
 - desativar ou reduzir movimento não essencial sob `@media (prefers-reduced-motion: reduce)`;
-- respeitar `prefers-reduced-transparency` quando usar blur ou vidro;
+- respeitar `prefers-reduced-transparency` (🔴 C, Limited) **e** `prefers-contrast: more` (🟢 A) quando usar blur ou vidro, como reforços: o estado padrão já deve ter contraste suficiente sem depender da media query (https://api.webstatus.dev/v1/features/prefers-reduced-transparency e https://api.webstatus.dev/v1/features/prefers-contrast, acesso em 2026-12-07);
 - animar apenas propriedades de compositor (`transform`, `opacity`) e evitar animar layout;
-- manter **foco visível e não obscurecido** em overlays nativos (WCAG 2.2, critério 2.4.11);
+- manter **foco visível e não obscurecido** em overlays nativos (WCAG 2.2, critérios 2.4.7 e 2.4.11);
 - oferecer sempre um botão de fechar visível em modais, além de `Esc` e `closedby`.
 
 Loops imperativos de `requestAnimationFrame` não fazem parte deste guia; quando o projeto os usar, vale a regra de tempo decorrido (`deltaTime`) dos guias de motion existentes.

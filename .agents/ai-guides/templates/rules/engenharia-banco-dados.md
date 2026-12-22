@@ -27,6 +27,8 @@ Regra sob demanda (`model_decision`): aplique este checklist em modelagem de dad
 9. ❌ **Predicados Não SARGable:** Aplicar funções sobre colunas indexadas no `WHERE` (ex: `WHERE YEAR(Data) = 2026`) invalida o uso de índices (Index Scan em vez de Index Seek).
 10. ❌ **Queries N+1 via ORM:** Disparar dezenas ou centenas de consultas SQL individuais dentro de loops em vez de utilizar `JOIN`, `Include` ou consultas em lote com projeção explícita.
 11. ❌ **Alteração de Schema Sem Atualização de Documentação/ERD (`/db-documentar`):** Modificar tabelas, colunas, chaves primárias/estrangeiras, tipos, constraints ou índices em migrations ou modelos ORM sem rodar a skill `/db-documentar` e atualizar `docs/database/database-schema.md`. Isso gera cegueira arquitetural, quebra de contratos entre serviços e descompasso na linhagem de dados.
+12. ❌ **Tabelas de Domínio no Schema `public` ou RLS Inseguro (PostgreSQL/AlloyDB):** Criar entidades de negócio em `public`, usar `SET` de sessão sob connection pooling ou conceder `BYPASSRLS` à role de aplicação. Use schema dedicado (`app`), `FORCE ROW LEVEL SECURITY` e `SET LOCAL` com `NULLIF` fail-closed.
+13. ❌ **Transação Aberta Durante I/O Externo:** Manter transação de banco ativa enquanto aguarda chamadas HTTP/APIs externas. Separe em duas transações curtas (ingestão idempotente com `UNIQUE` + processamento/outbox).
 
 ---
 
@@ -65,3 +67,4 @@ Antes de aprovar Pull Requests ou subir novas migrações e rotas de cache para 
 - [ ] **Resiliência do Cache In-Memory:** As operações de cache implementam Single-Flight Mutex (`lock:{key}`) ou algoritmo XFetch contra Cache Stampede?
 - [ ] **TTL com Jitter:** Os tempos de expiração de chaves de cache incluem jitter aleatório (+10% a 15%) para evitar Cache Avalanche?
 - [ ] **Comandos Seguros no Redis:** A desalocação de chaves massivas utiliza `UNLINK` e inspeções iterativas usam `SCAN`?
+- [ ] **PostgreSQL/AlloyDB & Lakehouse:** Entidades residem em schema dedicado (`app`), RLS usa `SET LOCAL` + `NULLIF` fail-closed sem `BYPASSRLS`, escolha `jsonb` vs `json` considera armazenamento/consulta e relatórios híbridos avaliam federação direta com Apache Iceberg antes de criar ETLs extras?

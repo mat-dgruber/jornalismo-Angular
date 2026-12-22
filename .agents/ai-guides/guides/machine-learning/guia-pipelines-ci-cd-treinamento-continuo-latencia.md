@@ -63,31 +63,47 @@ on:
       - 'data/**.dvc'
       - 'params.yaml'
 
+# Menor privilégio: comentar no PR e federar OIDC com a AWS (sem chaves estáticas).
+# Actions fixadas por SHA de commit (40 hex), tag no comentário; SHAs obtidos via
+# `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` em 2026-12-06.
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
+  id-token: write
 
 jobs:
   evaluate-model:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Código
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Configurar Python & uv
-        uses: astral-sh/setup-uv@v2
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
+          activate-environment: true
+
+      # CML é distribuído via npm/setup-cml, não via PyPI.
+      # Fonte: https://github.com/iterative/cml#readme (acesso em 2026-12-06)
+      - name: Configurar CML
+        uses: iterative/setup-cml@e5f9f4673e0a8f275c45cc66dbbfd29c8469fb4e # v2.1.0
 
       - name: Instalar Dependências
-        run: uv pip install --system -r pyproject.toml cml
+        run: uv pip install -r pyproject.toml "dvc[s3]"
+
+      # Credenciais AWS temporárias via OIDC (role com trust policy restrita ao repositório).
+      # Fonte: https://github.com/aws-actions/configure-aws-credentials#readme (acesso em 2026-12-06)
+      - name: Autenticar na AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DVC_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Baixar Dados via DVC
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           dvc pull data/processed/val_features.parquet.dvc
 
@@ -105,9 +121,9 @@ jobs:
           cat reports/metrics_summary.md >> report.md
           echo "" >> report.md
           echo "### Curva ROC e Matriz de Confusão" >> report.md
-          cml-publish reports/roc_curve.png --md >> report.md
-          cml-publish reports/confusion_matrix.png --md >> report.md
-          cml-send-comment report.md
+          echo "![](./reports/roc_curve.png)" >> report.md
+          echo "![](./reports/confusion_matrix.png)" >> report.md
+          cml comment create report.md
 ```
 
 ---
@@ -125,9 +141,11 @@ Modelos em produção sofrem degradação contínua. O **Continuous Training (CT
 ```python
 # dags/retrain_credit_model_dag.py
 from datetime import datetime, timedelta
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.providers.docker.operators.docker import DockerOperator
+# Airflow 3: autoria via Task SDK (`airflow.sdk`) e `schedule` (o `schedule_interval` foi removido).
+# Fonte: https://airflow.apache.org/docs/apache-airflow/stable/release_notes.html (acesso em 2026-12-06)
+# Pods isolados no cluster em vez de DockerOperator com docker.sock (que dá root no host).
+from airflow.sdk import DAG
+from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
 
 default_args = {
     "owner": "mle-team",
@@ -141,26 +159,28 @@ default_args = {
 with DAG(
     dag_id="continuous_training_credit_model",
     default_args=default_args,
-    schedule_interval="@weekly",
+    schedule="@weekly",
     start_date=datetime(2026, 1, 1),
     catchup=False,
     tags=["mle", "credit", "retrain"],
 ) as dag:
 
-    validate_new_data = DockerOperator(
+    validate_new_data = KubernetesPodOperator(
         task_id="validate_new_data_contracts",
-        image="registry.empresa.com/ml/data-validator:latest",
-        command="python validate_contracts.py --dataset gold/credit_new.parquet",
-        auto_remove=True,
-        docker_url="unix://var/run/docker.sock",
+        namespace="ml-training",
+        image="registry.empresa.com/ml/data-validator:1.3.0@sha256:<digest>",
+        cmds=["python", "validate_contracts.py"],
+        arguments=["--dataset", "gold/credit_new.parquet"],
+        on_finish_action="delete_pod",
     )
 
-    execute_retrain = DockerOperator(
+    execute_retrain = KubernetesPodOperator(
         task_id="retrain_and_evaluate_model",
-        image="registry.empresa.com/ml/credit-trainer:latest",
-        command="python train_and_register.py --min-auc-threshold 0.85",
-        auto_remove=True,
-        docker_url="unix://var/run/docker.sock",
+        namespace="ml-training",
+        image="registry.empresa.com/ml/credit-trainer:2.0.1@sha256:<digest>",
+        cmds=["python", "train_and_register.py"],
+        arguments=["--min-auc-threshold", "0.85"],
+        on_finish_action="delete_pod",
     )
 
     validate_new_data >> execute_retrain
@@ -186,7 +206,7 @@ graph TD
 
 ### Modos de Lançamento:
 1. **Shadow Deployment (Dark Traffic):** O tráfego de produção é duplicado de forma assíncrona para o novo modelo candidato. Apenas a resposta do modelo antigo é enviada ao cliente, permitindo aferir a latência real e estabilidade do novo modelo sem risco algum ao usuário.
-2. **Canary Deployment (5% $\to$ 20% $\to$ 100%):** O tráfego real é gradualmente roteado para o novo modelo enquanto métricas de erro HTTP e distribuições de predição são observadas.
+2. **Canary Deployment (10% $\to$ 50% $\to$ 100%, mesmo protocolo de `guides/devops/guia-devops-ci-cd-pipelines-seguras.md` §5):** O tráfego real é gradualmente roteado para o novo modelo enquanto métricas de erro HTTP e distribuições de predição são observadas.
 3. **Testes A/B de Modelos:** Roteamento de usuários fixos por hash (ex.: `hash(user_id) % 2`) para medir impacto direto em KPIs de negócio (taxa de conversão, índice de inadimplência).
 
 ---
@@ -246,13 +266,19 @@ Para servir modelos de linguagem e modelos de fundação, **é proibido usar Hug
 - **Continuous Batching:** Requisições que chegam dinamicamente são agrupadas imediatamente nas iterações de geração, multiplicando o throughput por 5 a 10 vezes.
 
 ```bash
-# Execução canônica de servidor vLLM em contêiner com suporte a GPU
+# Execução canônica de servidor vLLM em contêiner com suporte a GPU.
+# Imagem fixada por tag + digest; checkpoint já quantizado em AWQ (o vLLM detecta a
+# quantização pelo config do modelo); VLLM_API_KEY exige Bearer token em /v1/*.
+# Fontes (acesso em 2026-12-06): https://hub.docker.com/r/vllm/vllm-openai/tags ·
+# https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-AWQ ·
+# https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/envs.py
+# Chave injetada em RAM, nunca literal: VLLM_API_KEY="op://<cofre>/vllm/api-key" op run -- ./serve.sh
 docker run --gpus all \
   -p 8000:8000 \
   --ipc=host \
-  vllm/vllm-openai:latest \
-  --model Qwen/Qwen2.5-7B-Instruct \
-  --quantization awq \
+  -e VLLM_API_KEY \
+  vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1 \
+  --model Qwen/Qwen2.5-7B-Instruct-AWQ \
   --max-model-len 8192 \
   --tensor-parallel-size 1
 ```

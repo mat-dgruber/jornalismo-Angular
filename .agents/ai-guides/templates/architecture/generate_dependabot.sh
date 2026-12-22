@@ -12,12 +12,20 @@ eco() {
   printf '  - package-ecosystem: %s\n    directory: "%s"\n    schedule:\n      interval: weekly\n' "$1" "$2" >> "$TMP_FILE"
 }
 
+# Diretório gerido pelo Bun (bun.lock sem lock de npm, Yarn ou pnpm): o ecossistema npm do Dependabot falha nele.
+# O bun.lockb binário não é suportado pelo ecossistema bun, então sozinho ele continua npm.
+bun_only() {
+  [ -f "$1/bun.lock" ] && [ ! -f "$1/package-lock.json" ] && [ ! -f "$1/yarn.lock" ] && [ ! -f "$1/pnpm-lock.yaml" ]
+}
+
 eco_stack() {
   (sh "$D" "$2" --list 2>/dev/null || true) | while IFS= read -r raw_d; do
     [ -n "$raw_d" ] || continue
     dir="${raw_d#.}"
     dir="${dir:-/}"
-    eco "$1" "$dir"
+    name=$1
+    if [ "$name" = npm ] && bun_only "$raw_d"; then name=bun; fi
+    eco "$name" "$dir"
   done
 }
 

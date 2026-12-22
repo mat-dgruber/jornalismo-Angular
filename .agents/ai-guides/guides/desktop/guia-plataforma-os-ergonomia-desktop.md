@@ -119,7 +119,8 @@ app.setUserTasks([
 ### 4.1 Diversidade de Ambientes e Gerenciadores de Janela
 No ecossistema Linux, o aplicativo convive com **GNOME (Mutter)**, **KDE Plasma (KWin)**, **XFCE** e compositores **Wayland**:
 - Não force botões customizados de janela do Windows no Linux. Utilize decorações nativas do servidor (`frame: true`) ou respeite o tema GTK do usuário.
-- Para ícones de bandeja em distribuições modernas, garanta a dependência `libappindicator3-1` documentada no pacote `.deb`.
+- **Wayland nativo por padrão (Electron ≥ 38):** o padrão de `--ozone-platform` passou a `auto`, e o app roda como cliente Wayland nativo em sessões Wayland; o modo de compatibilidade X11 (Xwayland) exige `--ozone-platform=x11`. Teste barra de título, bandeja e captura de tela em sessão Wayland. Fonte: [Electron 38.0.0](https://www.electronjs.org/blog/electron-38-0) (acesso em 2026-12-07).
+- Para ícones de bandeja em distribuições modernas, garanta a dependência `libayatana-appindicator3-1` documentada no pacote `.deb` (o pacote legado `libappindicator3-1` não existe mais nas suítes Debian suportadas; fonte: [Debian Packages](https://packages.debian.org/search?keywords=libayatana-appindicator3-1&searchon=names&suite=all&section=all), acesso em 2026-12-07).
 
 ### 4.2 Armazenamento Seguro de Segredos com `safeStorage`
 Em vez de gravar tokens em texto plano no disco, utilize a API nativa `safeStorage` do Electron:
@@ -130,13 +131,19 @@ Em vez de gravar tokens em texto plano no disco, utilize a API nativa `safeStora
 ```typescript
 import { safeStorage } from 'electron';
 
-export function encryptSecret(plainText: string): Buffer {
-  if (safeStorage.isEncryptionAvailable()) {
-    return safeStorage.encryptString(plainText);
+// API síncrona (isEncryptionAvailable/encryptString) deprecada no Electron 45: use a assíncrona
+export async function encryptSecret(plainText: string): Promise<Buffer> {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+    throw new Error('Cofre de credenciais do SO indisponível.');
   }
-  throw new Error('Criptografia nativa de hardware indisponível.');
+  // No Linux sem keyring reconhecido, o backend `basic_text` cifra com senha fixa: sem proteção real
+  if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text') {
+    throw new Error('Sem keyring do SO (backend basic_text).');
+  }
+  return safeStorage.encryptStringAsync(plainText);
 }
 ```
+Fonte: [safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) (acesso em 2026-12-07).
 
 ---
 

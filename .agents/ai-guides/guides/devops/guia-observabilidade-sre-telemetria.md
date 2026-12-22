@@ -13,7 +13,7 @@ flowchart TD
     Request["Requisição do Usuário (HTTP / gRPC)"] --> Ingress["Ingress Gateway (Injeta W3C TraceContext)"]
 
     subgraph Telemetria["OpenTelemetry Engine"]
-        Ingress --> Trace["Trace Distribuído (W3C Baggage: trace_id, span_id)"]
+        Ingress --> Trace["Trace Distribuído (W3C Trace Context: traceparent com trace_id/span_id)"]
         Trace --> Logs["Logs Estruturados JSON (com trace_id e span_id)"]
         Trace --> Metrics["Métricas RED (Rate, Errors, Duration)"]
     end
@@ -26,6 +26,8 @@ flowchart TD
     StorageM <-->|Correlation por Service e Status| StorageL
 ```
 
+> Os IDs de trace trafegam no header `traceparent` (https://www.w3.org/TR/trace-context/); W3C Baggage (https://www.w3.org/TR/baggage/) carrega só contexto de negócio chave-valor, nunca PII (acesso em 2026-12-07).
+
 ---
 
 ## 2. Logs Estruturados em Formato JSON
@@ -35,24 +37,24 @@ Logs em texto puro ou strings não estruturadas são proibidos em produção. To
 ```json
 {
   "timestamp": "2026-11-05T21:40:00.123Z",
-  "level": "INFO",
-  "service": "orders-api",
-  "environment": "production",
+  "severity_text": "INFO",
+  "service.name": "orders-api",
+  "deployment.environment.name": "production",
   "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
   "span_id": "00f067aa0ba902b7",
   "message": "Ordem de pagamento processada com sucesso",
   "order_id": "ord_987452",
   "duration_ms": 42.8,
-  "http": {
-    "method": "POST",
-    "route": "/v1/orders/{orderId}/pay",
-    "status_code": 200
-  }
+  "http.request.method": "POST",
+  "http.route": "/v1/orders/{orderId}/pay",
+  "http.response.status_code": 200
 }
 ```
 
+> Nomes de campos conforme as OpenTelemetry Semantic Conventions estáveis (https://opentelemetry.io/docs/specs/semconv/http/http-spans/ e https://opentelemetry.io/docs/specs/semconv/resource/deployment-environment/, acesso em 2026-12-07).
+
 ### Regras de Ouro de Logging:
-1. **Zero Segredos:** Nunca registre senhas, números de cartão de crédito (PAN), CVVs, tokens JWT ou CPF em logs.
+1. **Zero Segredos (Logs, Traces & Error Trackers):** Nunca registre senhas, números de cartão de crédito (PAN), CVVs, tokens JWT, Bearer tokens ou CPF em logs, spans OpenTelemetry ou payloads enviados a Error Trackers (Sentry/Bugsnag/Crashpad). Configure `send_default_pii=False` e filtre headers (`Authorization`, `Cookie`) e corpo bruto (`dontFlash` / `before_send`) antes de enviar eventos externos.
 2. **Contexto Correlacionado:** Todo log emitido dentro do ciclo de vida de uma requisição deve herdar o `trace_id` e o `span_id` ativos.
 3. **Nível Correto:** Use `ERROR` apenas para falhas que demandam ação humana ou que causaram interrupção parcial para o usuário. Erros esperados de validação de input (HTTP 400/422) devem ser logados como `WARN` ou `INFO`.
 
@@ -60,7 +62,7 @@ Logs em texto puro ou strings não estruturadas são proibidos em produção. To
 
 ## 3. Métricas RED & USE com Prometheus
 
-Todo serviço HTTP ou gRPC corporativo deve expor um endpoint `/metrics` protegido no formato Prometheus contendo as métricas do modelo **RED**:
+Todo serviço HTTP ou gRPC corporativo deve expor um endpoint `/metrics` protegido no formato Prometheus contendo as métricas do modelo **RED** (e nunca expor endpoints de telemetria detalhada, rotas internas, IPs RFC1918 ou tokens em rotas públicas como `/health/traffic` ou `/health/ldap`; restrinja-os a rede interna, mTLS ou allowlist de IP):
 - **Rate:** Número de requisições por segundo (ex.: `http_requests_total`).
 - **Errors:** Quantidade de requisições que resultaram em falha (ex.: `http_requests_total{status=~"5.."}`).
 - **Duration:** Latência e tempo de resposta medido em histograma de percentis (ex.: `http_request_duration_seconds_bucket`).
@@ -99,10 +101,12 @@ Adota-se o modelo **Multi-Window Multi-Burn-Rate Alerts**, onde um alerta críti
 | Severidade | Consumo do Orçamento | Janela Curta | Janela Longa | Canal de Notificação |
 |---|:---:|:---:|:---:|:---:|
 | **P1 - Crítico** | 2% do orçamento em 1 hora | 5 minutos | 1 hora | PagerDuty / Plantão 24/7 |
-| **P2 - Alto** | 5% do orçamento em 6 horas | 30 minutos | 6 horas | PagerDuty (Horário Comercial) |
-| **P3 - Médio** | 10% do orçamento em 3 dias | 2 horas | 3 dias | Canal Slack / Teams |
+| **P2 - Alto** | 5% do orçamento em 6 horas | 30 minutos | 6 horas | PagerDuty / Plantão (Page) |
+| **P3 - Médio** | 10% do orçamento em 3 dias | 6 horas | 3 dias | Ticket (Slack / Teams) |
 
-### Exemplo de Regra Prometheus Alertmanager:
+> Parâmetros da Tabela 5-8 do SRE Workbook para SLO de 99,9% (https://sre.google/workbook/alerting-on-slos/, acesso em 2026-12-07).
+
+### Exemplo de regra de alerta do Prometheus (roteada pelo Alertmanager):
 ```yaml
 - alert: HighErrorBudgetBurnRate
   expr: |

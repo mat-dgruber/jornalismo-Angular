@@ -16,7 +16,7 @@
 
 ## 📚 Sumário Executivo
 
-1. **Orçamento de Performance Desktop (Cold Start < 1.5s, 60/120 FPS)**
+1. **Orçamento de Performance Desktop (Cold Start ≤ 2 s com meta < 1 s, 60/120 FPS)**
 2. **Aceleração de Inicialização com V8 Snapshots e Code Caching**
 3. **Isolamento de Banco SQLite (`better-sqlite3`) em `utilityProcess`**
 4. **Combate Rigoroso a Vazamento de Memória em SPAs Long-Running**
@@ -68,25 +68,54 @@ O `utilityProcess` roda como um processo de serviço Chromium com Node.js comple
 
 ```typescript
 // src/main/database-service.ts
-import { utilityProcess, MessageChannelMain } from 'electron';
+import { app, utilityProcess, MessageChannelMain } from 'electron';
 import path from 'path';
 
+const QUERY_TIMEOUT_MS = 5_000;
+
+// Instancie após app.whenReady(). Fontes: https://www.electronjs.org/docs/latest/api/utility-process (acesso em 2026-12-07)
 export class DatabaseService {
   private childProcess = utilityProcess.fork(
     path.join(__dirname, '../utility/db-worker.js'),
     [],
-    { serviceName: 'sqlite-worker' }
+    {
+      serviceName: 'sqlite-worker',
+      // O worker não conhece os caminhos do app: passe o diretório de dados explicitamente
+      env: { ...process.env, USER_DATA_DIR: app.getPath('userData') },
+    }
   );
+  private exited = false;
+  private pending = new Set<(err: Error) => void>();
 
+  constructor() {
+    // Sem isto, uma queda do worker deixa promises pendentes para sempre (spinner infinito)
+    this.childProcess.once('exit', (code) => {
+      this.exited = true;
+      const err = new Error(`sqlite-worker encerrou (código ${code})`);
+      for (const fail of [...this.pending]) fail(err);
+    });
+  }
+
+  // Uso interno do main: nunca exponha SQL livre via IPC. Publique só operações
+  // nomeadas (ex.: getTasks(), saveTask(task)) com queries parametrizadas.
   async query<T>(sql: string, params: unknown[] = []): Promise<T> {
+    if (this.exited) throw new Error('sqlite-worker indisponível.');
     const { port1, port2 } = new MessageChannelMain();
 
-    return new Promise((resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
+      const settle = (finish: () => void) => {
+        clearTimeout(timer);
+        this.pending.delete(fail);
+        port1.close();
+        finish();
+      };
+      const fail = (err: Error) => settle(() => reject(err));
+      const timer = setTimeout(() => fail(new Error('Timeout na consulta SQLite.')), QUERY_TIMEOUT_MS);
+      this.pending.add(fail);
+
       port1.on('message', (event) => {
         const { data, error } = event.data;
-        if (error) reject(new Error(error));
-        else resolve(data as T);
-        port1.close();
+        settle(() => (error ? reject(new Error(error)) : resolve(data as T)));
       });
       port1.start();
 
@@ -113,7 +142,8 @@ process.parentPort.on('message', (event) => {
 
   try {
     const stmt = db.prepare(sql);
-    const data = sql.trim().toUpperCase().startsWith('SELECT')
+    // stmt.reader cobre WITH ... SELECT e INSERT ... RETURNING (https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md, acesso em 2026-12-07)
+    const data = stmt.reader
       ? stmt.all(...params)
       : stmt.run(...params);
     port.postMessage({ data });
@@ -227,7 +257,7 @@ Falhas no nível nativo de C++ (Chromium ou Node) geram *Minidumps* que não pas
 
 - Utilize **`crashReporter`** oficial do Electron inicializado antes do `app.whenReady()`:
 ```typescript
-import { crashReporter } from 'electron';
+import { app, crashReporter } from 'electron';
 
 crashReporter.start({
   submitURL: 'https://sentry.io/api/minidump/endpoint',

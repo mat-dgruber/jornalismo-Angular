@@ -97,5 +97,5 @@ Um timer global (`setInterval`), conexão de banco de dados SQLite aberta ou lis
      db.close();
    });
    ```
-2. No `vitest.config.ts`, ative a detecção de recursos órfãos com a flag `--detectOpenHandles`.
+2. Identifique os recursos órfãos com o reporter `hanging-process` do Vitest (`npx vitest --reporter=hanging-process`; `--detectOpenHandles` é do Jest e não existe no Vitest — [vitest.dev/guide/reporters](https://vitest.dev/guide/reporters), acesso em 2026-12-06).
 3. Garanta que o app Electron seja finalizado com `await electronApp.close()` em bloco `afterEach` ou `afterAll`.

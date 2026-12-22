@@ -69,6 +69,19 @@ export function createSecureWindow(): BrowserWindow {
 }
 ```
 
+Complete a tríade negando por padrão as permissões de sessão (câmera, microfone, geolocalização etc.), item 5 do checklist oficial de 20 itens (https://www.electronjs.org/docs/latest/tutorial/security, acesso em 2026-12-07):
+
+```typescript
+// src/main/permissions.ts — chame após app.whenReady()
+import { session } from 'electron';
+
+const ALLOWED = new Set<string>(['notifications']); // só o que o app usa
+session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
+  callback(ALLOWED.has(permission));
+});
+session.defaultSession.setPermissionCheckHandler((_wc, permission) => ALLOWED.has(permission));
+```
+
 ---
 
 ## 3. Ponte Segura via `contextBridge`
@@ -82,15 +95,31 @@ contextBridge.exposeInMainWorld('electron', {
   on: (channel: string, fn: Function) => ipcRenderer.on(channel, fn)
 });
 
-// ✅ CORRETO E SEGURO: Mapeamento determinístico com validação de payload
+// ✅ CORRETO: Mapeamento determinístico; o preload só tipa e restringe a superfície
 contextBridge.exposeInMainWorld('desktopAPI', {
-  downloadFile: (url: string): Promise<{ path: string }> => {
-    // Sanitização local no preload antes de invocar o processo pai
-    if (!url.startsWith('https://empresa.com/')) {
-      return Promise.reject(new Error('Origem de download não autorizada.'));
-    }
-    return ipcRenderer.invoke('fs:download', url);
+  downloadFile: (url: string): Promise<{ path: string }> =>
+    ipcRenderer.invoke('fs:download', url)
+});
+```
+
+A fronteira de confiança é o **Main Process**: valide ali o remetente (origem do frame) e o payload de **todo** handler, pois um renderer comprometido pode invocar o canal diretamente (checklist "17. Validate the sender of all IPC messages": https://www.electronjs.org/docs/latest/tutorial/security, acesso em 2026-12-06):
+
+```typescript
+// src/main/ipc-handlers.ts
+import { ipcMain } from 'electron';
+
+const APP_ORIGIN = 'app://main'; // UI servida via protocol.handle (ver §6)
+const DOWNLOAD_HOSTS = new Set(['empresa.com']);
+
+ipcMain.handle('fs:download', async (event, rawUrl: unknown) => {
+  // Use a origem, não a URL do frame; o frame pode ser null se já foi destruído
+  if (event.senderFrame?.origin !== APP_ORIGIN) throw new Error('Remetente IPC não autorizado.');
+  if (typeof rawUrl !== 'string' || !URL.canParse(rawUrl)) throw new Error('URL inválida.');
+  const url = new URL(rawUrl);
+  if (url.protocol !== 'https:' || !DOWNLOAD_HOSTS.has(url.hostname)) {
+    throw new Error('Origem de download não autorizada.');
   }
+  // ... executa o download a partir de url.href
 });
 ```
 
@@ -122,29 +151,40 @@ A tag `<webview>` é obsoleta e propensa a brechas de escape de sandbox.
 
 ## 6. Controle Rígido de Navegação
 
-Aplicações desktop não devem permitir que o usuário ou links externos naveguem a janela principal para fora da aplicação:
+Aplicações desktop não devem permitir que o usuário ou links externos naveguem a janela principal para fora da aplicação. Regras (checklist #13, #14, #15 e #18 em https://www.electronjs.org/docs/latest/tutorial/security, acesso em 2026-12-06):
+
+- Compare a **origem exata** (protocolo + host) com o parser de URL; nunca `startsWith` na string bruta (`http://localhost:1@evil.com` tem host `evil.com`).
+- Sirva a UI por esquema customizado com `protocol.handle` em vez de `file://`, que tem privilégios extras no Electron.
+- Nunca repasse ao `shell.openExternal` conteúdo não confiável: apenas `https:` de hosts em allowlist (esquemas como `smb:` ou `ms-msdt:` são vetor conhecido de RCE).
 
 ```typescript
 // src/main/security-handlers.ts
 import { BrowserWindow, shell } from 'electron';
 
-export function enforceNavigationSecurity(window: BrowserWindow): void {
-  // 1. Bloqueia navegação da própria janela para URLs externas
-  window.webContents.on('will-navigate', (event, navigationUrl) => {
-    const parsedUrl = new URL(navigationUrl);
-    const isLocalApp = parsedUrl.protocol === 'file:' || navigationUrl.startsWith('http://localhost:');
+const APP_ORIGIN = 'app://main'; // UI servida via protocol.handle('app', ...)
+const EXTERNAL_HOSTS = new Set(['docs.empresa.com', 'suporte.empresa.com']);
 
-    if (!isLocalApp) {
+function openExternalIfAllowed(rawUrl: string): void {
+  const url = URL.canParse(rawUrl) ? new URL(rawUrl) : null;
+  if (url?.protocol === 'https:' && EXTERNAL_HOSTS.has(url.hostname)) {
+    void shell.openExternal(url.href); // Navegador padrão do SO, só para destinos aprovados
+  }
+}
+
+export function enforceNavigationSecurity(window: BrowserWindow): void {
+  // 1. Bloqueia navegação da própria janela para fora da origem da aplicação
+  window.webContents.on('will-navigate', (event, navigationUrl) => {
+    // Compare protocolo + host: no parser WHATWG do Node, `origin` de esquema customizado é "null"
+    const url = URL.canParse(navigationUrl) ? new URL(navigationUrl) : null;
+    if (`${url?.protocol}//${url?.host}` !== APP_ORIGIN) {
       event.preventDefault(); // Impede que o app carregue o site externo no lugar da UI
-      shell.openExternal(navigationUrl); // Abre de forma segura no navegador padrão do SO
+      openExternalIfAllowed(navigationUrl);
     }
   });
 
-  // 2. Bloqueia window.open() e target="_blank" desautorizados
+  // 2. Bloqueia window.open() e target="_blank"
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) {
-      shell.openExternal(url);
-    }
+    openExternalIfAllowed(url);
     return { action: 'deny' }; // Nega abertura de novas janelas pelo Chromium
   });
 }
@@ -158,32 +198,25 @@ Registrar esquemas de URL customizados (ex: `meuapp://`) expõe o aplicativo a a
 
 ```typescript
 // src/main/deep-link.ts
-import { app } from 'electron';
+const ALLOWED_ACTIONS = new Set(['auth', 'open-document']);
+const ONE_TIME_CODE = /^[A-Za-z0-9._~-]{1,512}$/;
 
-export function sanitizeDeepLink(rawUrl: string): { action: string; token?: string } | null {
-  try {
-    const url = new URL(rawUrl);
+export function sanitizeDeepLink(rawUrl: string): { action: string; code?: string } | null {
+  if (!URL.canParse(rawUrl)) return null; // URL malformada descartada
+  const url = new URL(rawUrl);
 
-    // Valida protocolo esperado
-    if (url.protocol !== 'meuapp:') {
-      return null;
-    }
-
-    // Previne Argument Injection: rejeita URLs contendo flags de linha de comando
-    if (rawUrl.includes('--') || rawUrl.includes('/')) {
-      const pathname = url.hostname; // meuapp://auth -> hostname = 'auth'
-      if (!['auth', 'open-document'].includes(pathname)) {
-        return null;
-      }
-    }
-
-    return {
-      action: url.hostname,
-      token: url.searchParams.get('token') || undefined
-    };
-  } catch {
-    return null; // URL malformada descartada
+  // Allowlist incondicional de protocolo e ação (meuapp://auth -> hostname = 'auth')
+  if (url.protocol !== 'meuapp:' || !ALLOWED_ACTIONS.has(url.hostname)) {
+    return null;
   }
+
+  // Nunca transporte token de sessão na URL (vaza em histórico/logs): só um código
+  // de uso único e curta duração, trocado pelo main no backend (ex.: OAuth + PKCE)
+  const code = url.searchParams.get('code');
+  return {
+    action: url.hostname,
+    code: code && ONE_TIME_CODE.test(code) ? code : undefined,
+  };
 }
 ```
 
@@ -194,9 +227,10 @@ export function sanitizeDeepLink(rawUrl: string): { action: string; token?: stri
 ### 8.1 Assinatura Criptográfica Obrigatória (Code Signing)
 Distribuir aplicativos desktop sem assinatura válida é inaceitável em ambiente corporativo:
 - **macOS:** Requer certificado Apple Developer ID Application e notarização via Apple Notary Service (`xcrun notarytool submit`). Sem notarização, o Gatekeeper impede a execução inicial.
-- **Windows:** Requer certificado de assinatura de código EV (Extended Validation) para garantir reputação no Windows Defender SmartScreen.
+- **Windows:** Assine todos os binários com certificado válido (OV/EV) ou distribua pela Microsoft Store. Certificado EV **não** ignora mais o SmartScreen: a reputação do app é construída com o tempo, e até lá o aviso de app não reconhecido aparece (com o nome do editor verificado). Fonte: [SmartScreen reputation](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) (acesso em 2026-12-07).
 
 ### 8.2 Proteção de Integridade do Arquivo ASAR
 O Electron empacota o código fonte em arquivos `.asar`. Em builds de produção:
 - Habilite `asar: true` e `asarUnpack` estrito apenas para binários `.node` nativos.
-- Utilize a flag `CSC_IDENTITY_AUTO_DISCOVERY=true` no CI/CD para assinar cada binário filho dentro do `.app` ou `.exe`.
+- O empacotamento ASAR sozinho não garante integridade: ative os fuses `EnableEmbeddedAsarIntegrityValidation` e `OnlyLoadAppFromAsar` com `@electron/fuses` (e desligue `RunAsNode`) no artefato final. Fontes: [ASAR Integrity](https://www.electronjs.org/docs/latest/tutorial/asar-integrity) e [Electron Fuses](https://www.electronjs.org/docs/latest/tutorial/fuses) (acesso em 2026-12-07).
+- `CSC_IDENTITY_AUTO_DISCOVERY=true` apenas faz o electron-builder descobrir a identidade de assinatura no keychain do macOS; não é o que garante a assinatura dos binários aninhados. Configure a identidade explicitamente no CI.

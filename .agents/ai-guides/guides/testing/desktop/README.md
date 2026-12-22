@@ -3,8 +3,8 @@
 <div align="center">
 
 [![Category](https://img.shields.io/badge/Category-Desktop%20Testing-3B82F6?style=for-the-badge)](../../../README.md)
-[![Pyramid](https://img.shields.io/badge/Pyramid-Unit%20%7C%20Renderer%20%7C%20Playwright%20Electron-10B981?style=for-the-badge)](README.md)
-[![Platforms](https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-6366F1?style=for-the-badge)](README.md)
+[![Pyramid](https://img.shields.io/badge/Pyramid-Unit%20%7C%20Renderer%20%7C%20Playwright%20Electron-10B981?style=for-the-badge)](test-writing-standards.md)
+[![Platforms](https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-6366F1?style=for-the-badge)](test-execution-guide.md)
 
 <p align="center">
   <b>Diretrizes canônicas para testes automatizados em aplicações desktop: testes unitários de IPC e Main Process com Vitest, testes de componentes de interface e testes ponta a ponta (E2E) com Playwright Electron em runners multi-OS.</b>
@@ -196,7 +196,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # Node 20 EOL em 2026-04-30; Playwright suporta 22.x/24.x/26.x (https://github.com/nodejs/Release e https://playwright.dev/docs/intro, acesso em 2026-12-07)
           cache: 'npm'
       - run: npm ci
       - run: npm run test:unit

@@ -85,7 +85,9 @@ heuristics:
       agent: No arquivo HTML principal (index.html, layout.tsx, root.tsx ou app.html), adicione viewport-fit=cover
       à meta tag viewport existente (<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />),
       permitindo que o navegador mapeie as safe areas de entalhes (notches) e Dynamic Islands (§Pilar 1).
-    verify: "git grep -q --untracked -e 'viewport-fit=cover' -- '*.html' '*.tsx' '*.jsx' ':!.agents'"
+      Com cover o conteúdo pode ir para baixo do entalhe: aplique também env(safe-area-inset-*) no padding dos
+      contêineres de topo, rodapé e barras fixas.
+    verify: "git grep -q --untracked -e 'viewport-fit=cover' -- '*.html' '*.tsx' '*.jsx' ':!.agents' && git grep -q --untracked -e 'safe-area-inset' -- '*.css' '*.scss' '*.pcss' '*.tsx' '*.jsx' '*.vue' '*.svelte' '*.html' ':!.agents'"
 
   - id: RESP-04
     title: AGENTS.md referencia o guia
@@ -138,9 +140,8 @@ Navegadores móveis exibem barras de URL e controles dinâmicos que alteram a al
 - **`100lvh` (Largest Viewport Height):** Considera a altura máxima visível (quando as barras estão ocultas).
 
 ```css
-/* Padrão canônico de tela cheia móvel com fallback */
+/* Padrão canônico de tela cheia móvel (dvh é Baseline Widely desde 2025-06-05: sem fallback) */
 .hero-screen {
-  min-height: 100vh;      /* Fallback para navegadores legados */
   min-height: 100dvh;     /* Padrão moderno dinâmico */
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -174,11 +175,14 @@ Elimine dezenas de `@media queries` pontuais para fontes. Utilize fórmulas de i
 
 ```css
 :root {
-  /* Fonte escala suavemente de 16px (em 320px) até 24px (em 1200px) */
-  --font-fluid-body: clamp(1rem, 0.9rem + 0.5vw, 1.5rem);
+  /* Fonte escala suavemente de 16px (em 320px) até 24px (em 1200px):
+     inclinação = 8px / 880px ≈ 0.909vw; intercepto = 16px − 320px × 0.909% ≈ 0.818rem */
+  --font-fluid-body: clamp(1rem, 0.818rem + 0.909vw, 1.5rem);
   --font-fluid-title: clamp(1.75rem, 1.2rem + 2vw, 3rem);
 }
 ```
+
+> Mantenha um termo em `rem` no valor preferido do `clamp()`: só `vw` ignora o zoom de texto do navegador e quebra o critério 1.4.4 Resize Text (AA) da WCAG 2.2 (https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html, acesso em 2026-12-07).
 
 #### Pilar 4: Telas Médias, Híbridas & Tablets (iPads Split View & Foldables)
 
@@ -203,7 +207,7 @@ Detecte a capacidade real do ponteiro do usuário:
 
 #### Pilar 5: Ergonomia Touch & Alvos de Toque Físicos (Fitts' Law)
 
-- **Área Mínima:** Pelo menos $44 \times 44\text{px}$ (Apple HIG) ou $48 \times 48\text{px}$ (Material Design).
+- **Área Mínima:** mínimo normativo de $24 \times 24$ CSS px ou espaçamento equivalente (WCAG 2.5.8, Nível AA, https://www.w3.org/TR/WCAG22/#target-size-minimum, acesso em 2026-12-07); recomendação CPB para toque de $44 \times 44\text{px}$ (Apple HIG) ou $48 \times 48\text{px}$ (Material Design), como no `pointer: coarse` do Pilar 4.
 - **Margem de Segurança:** Espaço mínimo de $8\text{px}$ entre alvos adjacentes para evitar toques acidentais destrutivos.
 - **Zona do Polegar:** Controles primários (checkout, submit, tabs) devem estar na metade inferior da tela em visualizações móveis.
 
@@ -230,7 +234,9 @@ Detecte a capacidade real do ponteiro do usuário:
 Ao auditar ou refatorar layouts responsivos, certifique-se de validar:
 - [ ] Viewport móvel utiliza `dvh` ou `svh` em elementos de altura total.
 - [ ] O `index.html` ou layout raiz declara `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
-- [ ] Áreas críticas de toque medem $\ge 44 \times 44\text{px}$ com espaçamento $\ge 8\text{px}$.
+- [ ] Nenhum alvo interativo abaixo de $24 \times 24$ CSS px sem espaçamento equivalente (WCAG 2.5.8 AA); áreas críticas de toque medem $\ge 44 \times 44\text{px}$ com espaçamento $\ge 8\text{px}$.
+- [ ] Sem rolagem horizontal a 320 CSS px de largura, exceto tabelas, mapas e diagramas (WCAG 1.4.10 Reflow, AA) e sem travar orientação retrato/paisagem (WCAG 1.3.4, AA). Fonte: https://www.w3.org/TR/WCAG22/#reflow e https://www.w3.org/TR/WCAG22/#orientation (acesso em 2026-12-07).
+- [ ] Se o teclado virtual cobrir CTAs fixos, a meta viewport usa `interactive-widget=resizes-content` para o layout encolher junto (https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport, acesso em 2026-12-07).
 - [ ] Componentes modulares utilizam `container-type: inline-size` e `@container`.
 - [ ] Imagens possuem `aspect-ratio` definido para prevenir *Cumulative Layout Shift* (CLS).
 - [ ] Formulários responsivos declaram `inputmode` adequado ao teclado virtual (`numeric`/`tel`/`email`), `scroll-margin-top`/`scroll-margin-bottom` seguro para cabeçalhos fixos no *auto-scroll* até campos inválidos, e Toasts visíveis acima da dobra móvel sem cobrir o campo focado.

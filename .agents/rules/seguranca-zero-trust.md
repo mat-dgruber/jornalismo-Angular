@@ -33,6 +33,7 @@ Antes de promover qualquer serviço, módulo ou rota para o ambiente de produç�
 - [ ] **Resiliência de Cache:** Implementação de fallback thread-safe em memória caso a camada de cache distribuído fique indisponível (*Zero Crash*).
 - [ ] **Invalidação de Permissões:** Alterações de perfil purgam o cache de permissões atomicamente por prefixo.
 - [ ] **Sanitização de Uploads:** Validação binária real de MIME Type por bytes mágicos; rollback físico imediato no storage em caso de falha de transação.
+- [ ] **Anti-SSRF:** Todo fetch de URL externa valida scheme (`https`), resolve DNS contra allowlist e bloqueia IPs privados/loopback/metadata (`169.254.169.254`, `10.0.0.0/8`, `127.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`).
 - [ ] **Comparações Seguras:** Hashes, tokens, nonces e assinaturas são comparados em tempo constante (`secrets.compare_digest` / `hash_equals`).
 - [ ] **Encadeamento de Exceções:** Erros de infraestrutura usam `raise ... from exc`, evitando vazamento de stack traces e detalhes internos ao cliente.
 - [ ] **Rate Limiting Anti-Lockout AD (Obrigatório):** Limiar da aplicação estritamente inferior ao GPO do Active Directory (máx 3 falhas na app vs 5 no AD), com intercepção prévia em cache antes de qualquer operação de bind LDAP.

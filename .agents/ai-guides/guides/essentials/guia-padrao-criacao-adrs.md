@@ -251,20 +251,23 @@ Toda ADR segue um fluxo formal de estados, garantindo transparência sobre quais
 ```mermaid
 stateDiagram-v2
     [*] --> Proposta: Criação da ADR
-    Proposta --> Aprovada: Revisão Técnica & Aprovação
+    Proposta --> Aceita: Revisão Técnica & Aprovação
     Proposta --> Rejeitada: Inviabilidade Técnica/Negócio
-    Aprovada --> Implementada: Código & Testes em Produção
+    Aceita --> Implementada: Código & Testes em Produção
     Implementada --> Substituída: Nova ADR revoga/atualiza
+    Implementada --> Depreciada: Decisão perde validade sem substituta
     Rejeitada --> [*]
     Substituída --> [*]
+    Depreciada --> [*]
 ```
 
 #### Definição dos Estados
 
 - **`Proposta`**: O documento foi redigido e encontra-se em fase de análise, discussão e validação pela equipe de engenharia e lideranças técnicas.
-- **`Aprovada`**: A decisão foi formalmente aceita e validada. A equipe de desenvolvimento está autorizada a implementar o plano técnico.
+- **`Aceita`** (MADR 4.0.0: *accepted*): A decisão foi formalmente aceita e validada. A equipe de desenvolvimento está autorizada a implementar o plano técnico.
 - **`Implementada`**: Todas as alterações de código (_IN-CODE_), DDLs de banco de dados e testes associados foram integrados e validados em ambiente de produção.
 - **`Substituída por ADR-XXXX`**: Uma decisão arquitetural posterior (explicitamente referenciada pelo número da nova ADR) anula, moderniza ou revoga a decisão original.
+- **`Depreciada`** (MADR 4.0.0: *deprecated*): A decisão deixou de valer, sem ADR substituta (ex.: tecnologia removida).
 - **`Rejeitada`**: A proposta foi avaliada e descartada. O documento é mantido no repositório com as justificativas da rejeição para preservar o histórico e evitar discussões repetidas no futuro.
 
 #### Protocolo de Superação Bidirecional (Superseding ADRs)
@@ -312,11 +315,11 @@ Em seguida, declarar o título principal, a tabela estruturada de metadados e a 
 
 | Metadado | Detalhe |
 | :--- | :--- |
-| **Status** | **Aprovada** (2026-08-31) |
+| **Status** | **Aceita** (2026-08-31) |
 | **Decisores** | Matheus Diniz, Tech Lead, SecOps, DPO |
 | **Tags** | `[security]`, `[compliance]`, `[zero-trust]`, `[database]` |
 | **Impacto Sistêmico** | Alto (Core Backend + Storage Imutável) |
-| **ADRs Relacionadas** | Supersedes `ADR-0015` (0015-autenticacao-legada.md); Extends `ADR-0002` (0002-arquitetura-jwt.md) |
+| **ADRs Relacionadas** | Substitui `ADR-0015` (0015-autenticacao-legada.md); Estende `ADR-0002` (0002-arquitetura-jwt.md) |
 ````
 
 ---
@@ -556,7 +559,7 @@ def resolver_raiz():  # raiz do git (ou cwd)
     return raiz or os.getcwd()
 
 
-def resolver_diretorio_adrs():  # docs/adr legado prevalece, senão docs/adrs (padrão desde a v2.7.4)
+def resolver_diretorio_adrs():  # docs/adr legado prevalece, senão docs/adrs (padrão desde a v2.2.0 do guia de ADRs)
     raiz = resolver_raiz()
     legado = os.path.join(raiz, "docs", "adr")
     return legado if os.path.isdir(legado) else os.path.join(raiz, "docs", "adrs")
@@ -662,7 +665,7 @@ def resolver_raiz():  # raiz do git (ou cwd)
     return raiz or os.getcwd()
 
 
-def resolver_diretorio_adrs():  # docs/adr legado prevalece, senão docs/adrs (padrão desde a v2.7.4)
+def resolver_diretorio_adrs():  # docs/adr legado prevalece, senão docs/adrs (padrão desde a v2.2.0 do guia de ADRs)
     raiz = resolver_raiz()
     legado = os.path.join(raiz, "docs", "adr")
     return legado if os.path.isdir(legado) else os.path.join(raiz, "docs", "adrs")
@@ -778,14 +781,14 @@ Ela executa arqueologia de software automatizada no histórico do Git:
 
 ### 8. Checklist de Homologação (Definition of Done)
 
-Antes de alterar o status de uma ADR para **`Aprovada`**, a equipe de arquitetura deve validar:
+Antes de alterar o status de uma ADR para **`Aceita`**, a equipe de arquitetura deve validar:
 
 - [ ] O arquivo está localizado em `docs/adrs/[NUMERO_4_DIGITOS]-[slug-em-kebab-case].md`?
 - [ ] O comentário HTML de log de manutenção está preenchido no topo com data, autor e descrição?
-- [ ] A tabela de metadados contém **Status**, **Decisores**, **Tags**, **Impacto** e **ADRs Relacionadas**?
+- [ ] A tabela de metadados contém **Status**, **Decisores**, **Tags**, **Impacto Sistêmico** e **ADRs Relacionadas**?
 - [ ] O Contexto apresenta uma lista clara de riscos e problemas a serem resolvidos?
 - [ ] A Seção 2 inclui a **Matriz de Avaliação de Alternativas (Trade-offs)** e diagrama de arquitetura?
-- [ ] A Matriz Técnica (_IN-CODE_) especifica Backend, Frontend e Banco de Dados com DDL executável?
+- [ ] A Matriz Técnica (_IN-CODE_) especifica Backend, Frontend e Banco de Dados com DDL executável quando houver mudança de dados?
 - [ ] Decisões envolvendo IA/LLMs especificam salvaguardas contra Prompt Injection e vazamento de PII?
 - [ ] A Matriz Institucional (_OFF-CODE_) define áreas responsáveis e entregáveis (se aplicável)?
 - [ ] As Consequências detalham tanto os ganhos positivos quanto as mitigações/trade-offs aceitos?
@@ -797,6 +800,8 @@ Antes de alterar o status de uma ADR para **`Aprovada`**, a equipe de arquitetur
 ### 9. Template Canônico "Copiar e Colar" (Markdown Raw)
 
 Utilize o bloco abaixo como ponto de partida para a criação de qualquer nova ADR em `docs/adrs/` (ou `docs/adr/`, se o projeto já o usa):
+
+> **Compatibilidade com MADR 4.0.0:** *decision-makers/consulted/informed* → **Decisores/Consultados/Informados**; *Decision Drivers* → **Direcionadores da Decisão**; *Considered Options* → **Opções Consideradas**; *Pros and Cons of the Options* → Matriz de Avaliação de Alternativas; *Consequences* → seção 7; *Confirmation* → **Confirmação**. Fonte: https://adr.github.io/madr/ e https://github.com/adr/madr/blob/4.0.0/template/adr-template.md (acesso em 2026-12-07).
 
 ````markdown
 <!--
@@ -813,8 +818,10 @@ YYYY-MM-DD | Nome do Autor  | Criação da ADR XXXX detalhando [assunto principa
 
 | Metadado | Detalhe |
 | :--- | :--- |
-| **Status** | **[Proposta | Aprovada | Implementada | Substituída por ADR-XXXX | Rejeitada]** (YYYY-MM-DD) |
+| **Status** | **[Proposta / Aceita / Implementada / Depreciada / Substituída por ADR-XXXX / Rejeitada]** (YYYY-MM-DD) |
 | **Decisores** | [Nome do Autor, Tech Lead, SecOps, Arquitetura] |
+| **Consultados** | [Especialistas ouvidos em via de mão dupla / N/A] |
+| **Informados** | [Times mantidos a par em via de mão única / N/A] |
 | **Tags** | `[ex: security]`, `[database]`, `[api-gateway]`, `[ai-agents]` |
 | **Impacto Sistêmico** | [Alto / Médio / Baixo] ([Módulos/Serviços Impactados]) |
 | **ADRs Relacionadas** | [Ex: Supersedes ADR-XXXX; Extends ADR-YYYY / N/A] |
@@ -841,6 +848,14 @@ YYYY-MM-DD | Nome do Autor  | Criação da ADR XXXX detalhando [assunto principa
 ## 2. Decisão de Arquitetura
 
 [Explicação detalhada da solução eleita, premissas de engenharia e justificativa comparativa frente a outras alternativas descartadas.]
+
+### Direcionadores da Decisão
+- [Força, restrição ou atributo de qualidade que guiou a escolha]
+
+### Opções Consideradas
+- [Opção A: Solução A]
+- [Opção B: Solução B (Eleita)]
+- [Opção C: Solução C]
 
 ### Matriz de Avaliação de Alternativas (Trade-off Matrix)
 
@@ -921,4 +936,7 @@ ON ExemploTabelaDecisao (codigoEntidade);
 ### Mitigações e Desafios Gerenciados
 - **[Desafio / Trade-off 1]**: [Complexidade adicional aceita e como ela é gerenciada].
 - **[Desafio / Trade-off 2]**: [Impacto de performance ou armazenamento mitigado].
+
+### Confirmação
+- [Como a adoção será verificada: code review, teste de arquitetura (ex.: ArchUnit) ou fitness function no CI]
 ````

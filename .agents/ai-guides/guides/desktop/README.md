@@ -33,10 +33,10 @@ guides/desktop/
 graph TD
     Start([🚀 Novo Projeto Desktop]) --> Target{Qual a prioridade arquitetural do produto?}
 
-    Target -->|Maturidade npm, UI Rica e Ecossistema Extenso| Electron[Electron v30+<br/>- Bundled Chromium + Node.js<br/>- 100% de paridade visual multi-OS<br/>- Extensibilidade tipo VS Code e Slack<br/>- Guia: guides/desktop/guia-desenvolvimento-desktop-conceito-producao.md]
-    Target -->|Instalador Mínimo, Baixo RAM e Core Rust| Tauri[Tauri 2<br/>- System WebView + Core Rust<br/>- Binário minúsculo < 10 MB<br/>- Pegada de memória < 50 MB<br/>- Guia: guides/desktop/README.md]
-    Target -->|Multiplataforma Mobile + Desktop Simultâneo| Flutter[Flutter Desktop<br/>- Impeller Engine + Dart AOT<br/>- Renderização via GPU sem DOM<br/>- Guia: guides/desktop/README.md]
-    Target -->|Acesso Total a APIs de Baixo Nível do SO| Native[Nativo por Plataforma<br/>- Swift/SwiftUI no macOS<br/>- C#/WPF/WinUI no Windows<br/>- C++/Qt no Linux<br/>- Guia: guides/desktop/README.md]
+    Target -->|Maturidade npm, UI Rica e Ecossistema Extenso| Electron[Electron 43–45<br/>- Bundled Chromium + Node.js<br/>- 100% de paridade visual multi-OS<br/>- Extensibilidade tipo VS Code e Slack<br/>- Guia: guides/desktop/guia-desenvolvimento-desktop-conceito-producao.md]
+    Target -->|Instalador Mínimo, Baixo RAM e Core Rust| Tauri[Tauri 2<br/>- System WebView + Core Rust<br/>- Binário e pegada de memória menores (meça no seu app)<br/>- Guia: guides/desktop/guia-desenvolvimento-desktop-conceito-producao.md §3.2]
+    Target -->|Multiplataforma Mobile + Desktop Simultâneo| Flutter[Flutter Desktop<br/>- Impeller Engine + Dart AOT<br/>- Renderização via GPU sem DOM<br/>- Sem guia dedicado; base em guides/mobile/guia-desenvolvimento-mobile-conceito-producao.md]
+    Target -->|Acesso Total a APIs de Baixo Nível do SO| Native[Nativo por Plataforma<br/>- Swift/SwiftUI no macOS<br/>- C#/WPF/WinUI no Windows<br/>- C++/Qt no Linux<br/>- Sem guia dedicado no acervo]
 
     Electron --> Perf[Aplicar Otimizações V8 & UtilityProcess<br/>guides/desktop/guia-arquitetura-desktop-performance-resiliencia.md]
     Tauri --> Perf

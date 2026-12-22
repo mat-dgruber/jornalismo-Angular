@@ -1,0 +1,1834 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Maria Izabela API",
+        "version": "0.2.0",
+        "description": "API do portal Maria Izabela | Comunicação, Jornalismo & Teologia"
+    },
+    "paths": {
+        "/api/admin/usage/": {
+            "get": {
+                "operationId": "api_admin_usage_retrieve",
+                "description": "API endpoint to retrieve current database and storage usage (admin only).",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/artigos/": {
+            "get": {
+                "operationId": "api_artigos_list",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Artigo"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api_artigos_create",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Artigo"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Artigo"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Artigo"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Artigo"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/artigos/{slug}/": {
+            "get": {
+                "operationId": "api_artigos_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Artigo"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "api_artigos_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Artigo"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Artigo"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Artigo"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Artigo"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "api_artigos_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedArtigo"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedArtigo"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedArtigo"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Artigo"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api_artigos_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/auth/me/": {
+            "get": {
+                "operationId": "api_auth_me_retrieve",
+                "description": "Retorna os dados mínimos da sessão autenticada e o papel admin efetivo.",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/blog/": {
+            "get": {
+                "operationId": "api_blog_list",
+                "description": "ViewSet para operações de CRUD em artigos e postagens do Blog.\n\nPermite visualização pública dos posts e exige autenticação Firebase\npara mutações de conteúdo (criação, edição e exclusão) e listagem de autores.",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Post"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api_blog_create",
+                "description": "ViewSet para operações de CRUD em artigos e postagens do Blog.\n\nPermite visualização pública dos posts e exige autenticação Firebase\npara mutações de conteúdo (criação, edição e exclusão) e listagem de autores.",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Post"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Post"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Post"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/blog/{slug}/": {
+            "get": {
+                "operationId": "api_blog_retrieve",
+                "description": "ViewSet para operações de CRUD em artigos e postagens do Blog.\n\nPermite visualização pública dos posts e exige autenticação Firebase\npara mutações de conteúdo (criação, edição e exclusão) e listagem de autores.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "api_blog_update",
+                "description": "ViewSet para operações de CRUD em artigos e postagens do Blog.\n\nPermite visualização pública dos posts e exige autenticação Firebase\npara mutações de conteúdo (criação, edição e exclusão) e listagem de autores.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Post"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Post"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Post"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "api_blog_partial_update",
+                "description": "ViewSet para operações de CRUD em artigos e postagens do Blog.\n\nPermite visualização pública dos posts e exige autenticação Firebase\npara mutações de conteúdo (criação, edição e exclusão) e listagem de autores.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPost"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPost"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPost"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api_blog_destroy",
+                "description": "ViewSet para operações de CRUD em artigos e postagens do Blog.\n\nPermite visualização pública dos posts e exige autenticação Firebase\npara mutações de conteúdo (criação, edição e exclusão) e listagem de autores.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/blog/users/": {
+            "get": {
+                "operationId": "api_blog_users_retrieve",
+                "description": "Retorna a listagem de autores cadastrados no sistema.\n\nArgs:\n    request (rest_framework.request.Request): Requisição HTTP contendo credenciais válidas.\n\nReturns:\n    rest_framework.response.Response: Resposta JSON contendo IDs e nomes dos autores.",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/materiais/": {
+            "get": {
+                "operationId": "api_materiais_list",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Material"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api_materiais_create",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Material"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Material"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Material"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Material"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/materiais/{slug}/": {
+            "get": {
+                "operationId": "api_materiais_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Material"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "api_materiais_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Material"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Material"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Material"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Material"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "api_materiais_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedMaterial"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedMaterial"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedMaterial"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Material"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api_materiais_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável (ex: sobre-nos)"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/projetos/": {
+            "get": {
+                "operationId": "api_projetos_list",
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Projeto"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api_projetos_create",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Projeto"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Projeto"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Projeto"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Projeto"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/projetos/{slug}/": {
+            "get": {
+                "operationId": "api_projetos_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Projeto"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "api_projetos_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Projeto"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Projeto"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Projeto"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Projeto"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "api_projetos_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedProjeto"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedProjeto"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedProjeto"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Projeto"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api_projetos_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string",
+                            "title": "URL Amigável"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "firebaseBearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Artigo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "title": "Título",
+                        "maxLength": 200
+                    },
+                    "subtitulo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "title": "Subtítulo",
+                        "maxLength": 200
+                    },
+                    "conteudo": {
+                        "type": "string",
+                        "title": "Conteúdo"
+                    },
+                    "data_publicacao": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Data de Publicação"
+                    },
+                    "local_publicacao": {
+                        "type": "string",
+                        "title": "Local de Publicação",
+                        "maxLength": 100
+                    },
+                    "link_externo": {
+                        "oneOf": [
+                            {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "imagem": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "URL Amigável",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Criado em"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Atualizado em"
+                    }
+                },
+                "required": [
+                    "conteudo",
+                    "created_at",
+                    "data_publicacao",
+                    "id",
+                    "local_publicacao",
+                    "slug",
+                    "titulo",
+                    "updated_at"
+                ]
+            },
+            "Material": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Nome",
+                        "maxLength": 50
+                    },
+                    "description": {
+                        "type": "string",
+                        "title": "Descrição"
+                    },
+                    "file": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "title": "Arquivo"
+                    },
+                    "image": {
+                        "type": "string",
+                        "format": "uri",
+                        "title": "Imagem"
+                    },
+                    "category": {
+                        "type": "string",
+                        "title": "Categoria",
+                        "maxLength": 50
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "URL Amigável (ex: sobre-nos)",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TypeEnum"
+                            }
+                        ],
+                        "title": "Tipo (pago ou gratuito)"
+                    },
+                    "external_link": {
+                        "title": "Link Externo (Para materiais pagos)",
+                        "oneOf": [
+                            {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "price": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+                        "title": "Preço"
+                    },
+                    "published_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Data de Publicação"
+                    },
+                    "updated_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Data de Atualização"
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "id",
+                    "image",
+                    "name",
+                    "published_date",
+                    "slug",
+                    "updated_date"
+                ]
+            },
+            "PatchedArtigo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "title": "Título",
+                        "maxLength": 200
+                    },
+                    "subtitulo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "title": "Subtítulo",
+                        "maxLength": 200
+                    },
+                    "conteudo": {
+                        "type": "string",
+                        "title": "Conteúdo"
+                    },
+                    "data_publicacao": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Data de Publicação"
+                    },
+                    "local_publicacao": {
+                        "type": "string",
+                        "title": "Local de Publicação",
+                        "maxLength": 100
+                    },
+                    "link_externo": {
+                        "oneOf": [
+                            {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "imagem": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "URL Amigável",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Criado em"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Atualizado em"
+                    }
+                }
+            },
+            "PatchedMaterial": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Nome",
+                        "maxLength": 50
+                    },
+                    "description": {
+                        "type": "string",
+                        "title": "Descrição"
+                    },
+                    "file": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "title": "Arquivo"
+                    },
+                    "image": {
+                        "type": "string",
+                        "format": "uri",
+                        "title": "Imagem"
+                    },
+                    "category": {
+                        "type": "string",
+                        "title": "Categoria",
+                        "maxLength": 50
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "URL Amigável (ex: sobre-nos)",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TypeEnum"
+                            }
+                        ],
+                        "title": "Tipo (pago ou gratuito)"
+                    },
+                    "external_link": {
+                        "title": "Link Externo (Para materiais pagos)",
+                        "oneOf": [
+                            {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "price": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+                        "title": "Preço"
+                    },
+                    "published_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Data de Publicação"
+                    },
+                    "updated_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Data de Atualização"
+                    }
+                }
+            },
+            "PatchedPost": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "title": {
+                        "type": "string",
+                        "title": "Título",
+                        "maxLength": 200
+                    },
+                    "content": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string",
+                        "title": "Usuário",
+                        "description": "Obrigatório. 150 caracteres ou menos. Letras, números e @/./+/-/_ apenas."
+                    },
+                    "author_first_name": {
+                        "type": "string",
+                        "title": "Primeiro nome",
+                        "readOnly": true
+                    },
+                    "author_last_name": {
+                        "type": "string",
+                        "title": "Último nome",
+                        "readOnly": true
+                    },
+                    "published_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "subtitle": {
+                        "type": "string",
+                        "title": "Subtítulo",
+                        "maxLength": 200
+                    },
+                    "category": {
+                        "type": "string",
+                        "title": "Categoria",
+                        "maxLength": 50
+                    },
+                    "image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "title": "Imagem de Capa"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "title": "URL Amigável (ex: sobre-nos)",
+                        "maxLength": 50,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    }
+                }
+            },
+            "PatchedProjeto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "title": "Título",
+                        "maxLength": 200
+                    },
+                    "subtitulo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "title": "Subtítulo",
+                        "maxLength": 255
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "title": "Descrição (Resumo para o card)"
+                    },
+                    "conteudo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "title": "Conteúdo Completo"
+                    },
+                    "data_realizacao": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Data de Realização"
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoEnum"
+                            }
+                        ],
+                        "title": "Tipo de Projeto"
+                    },
+                    "link_externo": {
+                        "title": "Link do Projeto",
+                        "oneOf": [
+                            {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "imagem": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "URL Amigável",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Criado em"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Atualizado em"
+                    }
+                }
+            },
+            "Post": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "title": {
+                        "type": "string",
+                        "title": "Título",
+                        "maxLength": 200
+                    },
+                    "content": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string",
+                        "title": "Usuário",
+                        "description": "Obrigatório. 150 caracteres ou menos. Letras, números e @/./+/-/_ apenas."
+                    },
+                    "author_first_name": {
+                        "type": "string",
+                        "title": "Primeiro nome",
+                        "readOnly": true
+                    },
+                    "author_last_name": {
+                        "type": "string",
+                        "title": "Último nome",
+                        "readOnly": true
+                    },
+                    "published_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "subtitle": {
+                        "type": "string",
+                        "title": "Subtítulo",
+                        "maxLength": 200
+                    },
+                    "category": {
+                        "type": "string",
+                        "title": "Categoria",
+                        "maxLength": 50
+                    },
+                    "image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "title": "Imagem de Capa"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "title": "URL Amigável (ex: sobre-nos)",
+                        "maxLength": 50,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    }
+                },
+                "required": [
+                    "author",
+                    "author_first_name",
+                    "author_last_name",
+                    "content",
+                    "id",
+                    "published_date",
+                    "slug",
+                    "subtitle",
+                    "title"
+                ]
+            },
+            "Projeto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "title": "Título",
+                        "maxLength": 200
+                    },
+                    "subtitulo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "title": "Subtítulo",
+                        "maxLength": 255
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "title": "Descrição (Resumo para o card)"
+                    },
+                    "conteudo": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "title": "Conteúdo Completo"
+                    },
+                    "data_realizacao": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Data de Realização"
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoEnum"
+                            }
+                        ],
+                        "title": "Tipo de Projeto"
+                    },
+                    "link_externo": {
+                        "title": "Link do Projeto",
+                        "oneOf": [
+                            {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "imagem": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "URL Amigável",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Criado em"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Atualizado em"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "data_realizacao",
+                    "descricao",
+                    "id",
+                    "slug",
+                    "tipo",
+                    "titulo",
+                    "updated_at"
+                ]
+            },
+            "TipoEnum": {
+                "enum": [
+                    "academico",
+                    "pessoal"
+                ],
+                "type": "string",
+                "description": "* `academico` - Acadêmico\n* `pessoal` - Pessoal"
+            },
+            "TypeEnum": {
+                "enum": [
+                    "gratuito",
+                    "pago"
+                ],
+                "type": "string",
+                "description": "* `gratuito` - Gratuito\n* `pago` - Pago"
+            }
+        },
+        "securitySchemes": {
+            "cookieAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "sessionid"
+            },
+            "firebaseBearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Firebase ID token"
+            }
+        }
+    }
+}

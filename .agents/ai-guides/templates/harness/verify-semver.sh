@@ -126,8 +126,8 @@ if [ "$IS_PUSH_PROTECTED" = true ] || [ "$IS_MERGE_INTO_PROTECTED" = true ]; the
 
         if [ -n "$VERSION_LOCAL" ] && [ -n "$VERSION_BASE" ] && [ "$VERSION_BASE" != "null" ] && [ "$VERSION_LOCAL" = "$VERSION_BASE" ]; then
             MSG="⚠️ [BLOQUEIO DE SEGURANÇA SEMVER]\n\nA versão ($VERSION_LOCAL) em ${REL_MANIFEST} na branch '${REF_TO_CHECK}' é idêntica à versão existente na branch base '${BASE_REF}' ($VERSION_BASE)!\n\nDetectamos $COMMITS_AHEAD novo(s) commit(s) sendo integrados.\nAntes de fazer merge ou push na branch protegida, você DEVE atualizar a versão SemVer (Patch, Minor ou Major) em ${REL_MANIFEST}."
-            printf '{"continue": false, "stopReason": "%s"}\n' "$MSG"
-            exit 0
+            printf '%b\n' "$MSG" >&2
+            exit 2  # bloqueia a ferramenta (git push/merge); stderr vai para o Claude
         fi
     done
 fi

@@ -1,8 +1,8 @@
 ---
 title: Guia Universal de Design de Interface (UI), Experiência do Usuário (UX) e Acessibilidade Digital (a11y)
 description: Manual e framework técnico definitivo de diretrizes visuais, usabilidade, acessibilidade WCAG 2.2, tipografia fluida, responsividade com Container Queries, animações modernas, gestão de Z-Index e stacking contexts, padrão anti-slop e zero hex hardcoded para projetos modernos de software.
-version: 2.3.1
-date: 2026-11-17
+version: 2.3.3
+date: 2026-12-14
 author: Matheus Diniz (Engenharia de Software & Design Systems)
 ---
 
@@ -45,6 +45,8 @@ LOG DE MANUTENÇÃO E ALTERAÇÕES DO DOCUMENTO
 | 2026-10-14    | Eduardo Batista                                        | AGENTS.md como instrução única: referência UI-07 passa a ser verificada no AGENTS.md. Bloco na versão 2. |
 | 2026-11-12    | Matheus Diniz                                          | Inclusão na §6.2, §10.4 e §12 dos padrões obrigatórios de formulários: máscaras e validadores semânticos (CPF, celular, e-mail etc.), indicador `*` em obrigatórios, estado vermelho + shake no envio inválido, Toast nominando o campo faltante e scroll/foco automático até o campo. |
 | 2026-11-17    | Matheus Diniz (OpenClaude)                             | Inclusão na §3.4 e §12 da regra de imunidade a tradutores automáticos para ícones Material Symbols / Material Icons via `data-icon` + CSS `::before` (`content: attr(data-icon)`), nó de texto vazio, regra CSS em `templates/design/tokens.css` e trava estática AST. |
+| 2026-12-07    | Matheus Diniz                                          | v2.3.2 — `text-secondary` escuro sobe de `#94a3b8` (4.04:1 sobre `surface-subtle`) para `#cbd5e1`; `text-muted` recalibrado: claro `#56647a` (5.48–6.00:1), escuro `#aab5c6` (5.00–8.62:1), mantendo muted abaixo de secondary na hierarquia. Razões na §4.2 (RISK-03 da revisão do PR #41). |
+| 2026-12-14    | Matheus Diniz                                          | v2.3.3 — Heurística UI-08 (gate manual de a11y para UI gerada por IA: `accessibility_checker.py` e `ux_audit.py`, documentado no AGENTS.md). Bloco na versão 5. |
 
 =================================================================================
 -->
@@ -65,7 +67,7 @@ Bloco lido pelo `/setup` e por `skills/setup/scripts/verify_setup.py`. `when`/`v
 
 ```yaml heuristics
 guide: design-universal-acessibilidade
-version: 4
+version: 5
 requires: []
 heuristics:
   - id: UI-01
@@ -91,7 +93,8 @@ heuristics:
       agent: Copie "$AI_GUIDES_RUNTIME/templates/design/tokens.css" para o diretório de estilos globais do projeto
       (ex.: src/styles/tokens.css; Angular: ao lado de src/styles.css; Next: ao lado de app/globals.css) e importe-o no
       entrypoint de estilos antes de qualquer outro CSS (@import './tokens.css'; ou o mecanismo do framework). Se o projeto
-      usa Tailwind, exponha os tokens em theme.extend (colors via var(--...)) em vez de duplicar valores.
+      usa Tailwind v4, exponha os tokens em @theme inline { --color-surface: var(--surface-canvas); } (CSS-first,
+      https://tailwindcss.com/docs/theme, acesso em 2026-12-07); theme.extend só em projetos Tailwind v3. Não duplique valores.
     verify: "git grep -q --untracked -e '--z-modal' -- '*.css' '*.scss' '*.pcss' ':!.agents'"
 
   - id: UI-03
@@ -148,6 +151,16 @@ heuristics:
       "- **Design & UI/UX:** Siga os guias em `.agents/ai-guides/guides/design-ui-ux/` — `guia-universal-design-ui-ux-acessibilidade.md` (5 Lentes, WCAG 2.2, tokens dos 3 temas, `--z-*`, `prefers-reduced-motion`); checklists em `.agents/rules/`." Se a linha da categoria já existir, complete-a com este guia em vez de duplicá-la.
       Se AGENTS.md não existir, aplique antes o guia harness-commit-memoria.
     verify: "grep -q 'guia-universal-design-ui-ux-acessibilidade' AGENTS.md"
+
+  - id: UI-08
+    title: Gate manual de a11y para UI gerada por IA (accessibility_checker.py e ux_audit.py) documentado no AGENTS.md (rules/frontend-web/guidelines.md)
+    when: |
+      sh "$AI_GUIDES_RUNTIME/templates/detect_stack.sh" frontend && ! grep -q 'accessibility_checker' AGENTS.md 2>/dev/null
+    do: |
+      agent: Acrescente ao AGENTS.md, na seção de regras de frontend, a linha:
+      "- **Gate de UI gerada por IA:** antes de aceitar código de UI gerado por agente, rode `skills/design-ui-ux/design-review/scripts/accessibility_checker.py` e `ux_audit.py` sobre os arquivos alterados; achados de foco, semântica de botão, `alt` e label de inputs bloqueiam o merge. Contraste é revisado manualmente com `design-review`." A execução é manual (sem gate automático em CI). Se a linha já existir, complete-a em vez de duplicá-la.
+    verify: "grep -q 'accessibility_checker' AGENTS.md"
+    optional: true
 ```
 
 ---
@@ -293,6 +306,8 @@ Evite números mágicos como `z-index: 99999`. Utilize a escala semântica abaix
 
 **Consequência prática:** Um dropdown com `z-index: var(--z-popover)` (500) que seja **filho de um container com `transform: translateZ(0)` ou `will-change: transform`** ficará preso dentro desse stacking context e **nunca** aparecerá acima de elementos de fora do grupo, mesmo com `z-index: 9999`.
 
+> **Top layer:** `<dialog>` aberto com `showModal()` e elementos `popover` abertos são renderizados na *top layer*, acima de todo o documento, e ignoram `z-index` e stacking contexts dos ancestrais. Para eles, prefira os nativos ao portal manual (ver `guides/web-platform/guia-plataforma-web-moderna.md` §3.1; `popover` é Baseline Newly desde 2025-01-27, https://webstatus.dev/features/popover, acesso em 2026-12-07). A escala `--z-*` vale só para elementos fora da top layer.
+
 ```css
 /* ❌ ARMADILHA COMUM: Animação no container prende z-index dos filhos */
 .animated-card {
@@ -413,7 +428,7 @@ Para assegurar consistência visual, ausência de código duplicado, zero _CSS d
    - Animações complexas de aceleração por hardware (`@keyframes`) com múltiplos estágios ou curvas de Bezier não padronizadas.
    - Pseudo-elementos complexos (`::before`, `::after`) com camadas e geometrias intrincadas.
    - Regras específicas de mídia de impressão (`@media print`).
-   - Customização de barras de rolagem nativas (`::-webkit-scrollbar`).
+   - Customização de barras de rolagem nativas via `scrollbar-color`/`scrollbar-width` (padrão; Baseline Newly desde 2025-12-12, https://webstatus.dev/features/scrollbar-color, acesso em 2026-12-07; ver `guides/web-platform/guia-plataforma-web-moderna.md` §3.2). `::-webkit-scrollbar` só como complemento legado.
 3. **Proibição de Estilos Paralelos Redundantes:** É expressamente proibido criar blocos ou arquivos `.scss`/`.css` paralelos apenas para replicar regras triviais já atendidas pelo Tailwind (ex: criar classes personalizadas com apenas `display: flex`, `padding: 1rem` ou `border-radius: 0.5rem`).
 
 ---
@@ -611,8 +626,8 @@ Cores constroem significado e direcionam a atenção para o que realmente import
 
   /* Textos & Conteúdo */
   --text-primary: #0f172a; /* Contraste ≥ 12:1 */
-  --text-secondary: #475569; /* Contraste ≥ 4.5:1 */
-  --text-muted: #64748b;
+  --text-secondary: #475569; /* Contraste ≥ 6.92:1 (AA) */
+  --text-muted: #56647a; /* Contraste ≥ 5.48:1 (AA) */
   --text-inverse: #ffffff;
   --text-on-primary: #ffffff;
 
@@ -654,8 +669,8 @@ Cores constroem significado e direcionam a atenção para o que realmente import
     --surface-overlay: rgba(0, 0, 0, 0.6);
 
     --text-primary: #f8fafc; /* Contraste ≥ 13:1 */
-    --text-secondary: #94a3b8; /* Contraste ≥ 5.2:1 */
-    --text-muted: #64748b;
+    --text-secondary: #cbd5e1; /* Contraste ≥ 6.97:1 (AA) */
+    --text-muted: #aab5c6; /* Contraste ≥ 5.00:1 (AA) */
     --text-inverse: #0f172a;
     --text-on-primary: #ffffff;
 
@@ -693,8 +708,8 @@ Cores constroem significado e direcionam a atenção para o que realmente import
   --surface-overlay: rgba(0, 0, 0, 0.6);
 
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1; /* Contraste ≥ 6.97:1 (AA) */
+  --text-muted: #aab5c6; /* Contraste ≥ 5.00:1 (AA) */
   --text-inverse: #0f172a;
   --text-on-primary: #ffffff;
 
@@ -819,6 +834,17 @@ Cores constroem significado e direcionam a atenção para o que realmente import
 }
 ```
 
+**Razões de contraste de `text-secondary` e `text-muted` (WCAG 2.2, luminância relativa, calculadas em 2026-12-07 sobre os tokens de `templates/design/tokens.json`):**
+
+| Tema | Token | Cor do texto | Sobre `surface-canvas` | Sobre `surface-card` | Sobre `surface-subtle` | Conformidade |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Claro | `text-secondary` | `#475569` | 7.24:1 | 7.58:1 | 6.92:1 | AA em todas as superfícies |
+| Claro | `text-muted` | `#56647a` | 5.74:1 | 6.00:1 | 5.48:1 | AA em todas as superfícies |
+| Escuro | `text-secondary` | `#cbd5e1` | 12.02:1 | 9.85:1 | 6.97:1 | AA em todas as superfícies |
+| Escuro | `text-muted` | `#aab5c6` | 8.62:1 | 7.06:1 | 5.00:1 | AA em todas as superfícies |
+
+- No escuro, `text-secondary` sobe para `#cbd5e1` porque `#94a3b8` reprova sobre `surface-subtle` (4.04:1); `text-muted` (`#aab5c6`) fica abaixo dele na hierarquia e passa AA em todas as superfícies.
+- **Uso permitido de `text-muted`:** apenas texto secundário (legendas, metadados, rótulos auxiliares). Como nenhuma combinação atinge 7:1 em `surface-subtle`, **não** use `text-muted` para corpo de texto nem para conteúdo que o usuário precisa ler para concluir uma tarefa; use `text-secondary` ou `text-primary` nesses casos.
 #### 4.3. Diretrizes de Planejamento para Dark Mode e Alto Contraste
 
 O suporte a múltiplos temas deve ser estrutural e não um ajuste cosmético tardio:
@@ -829,7 +855,7 @@ O suporte a múltiplos temas deve ser estrutural e não um ajuste cosmético tar
    - **Elevação por Luminosidade:** No tema escuro, sombras tornam-se quase invisíveis. A hierarquia de modais, drawers e cartões deve ser comunicada clareando progressivamente a cor de fundo da superfície (`canvas → card → subtle`).
    - **Desaturação de Cores:** Os tokens de dark mode já refletem variações mais claras e suaves das cores primárias.
 2. **Arquitetura do Tema de Alto Contraste (WCAG AAA):**
-   - **Rácios Extremos de Contraste:** Todos os textos devem cumprir ou exceder o rácio de **7:1** (Nível AAA) contra o fundo.
+   - **Razões Extremas de Contraste:** Todos os textos devem cumprir ou exceder a razão de **7:1** (Nível AAA) contra o fundo.
    - **Bordas Obrigatórias:** Desative sombras difusas e substitua por bordas sólidas de contraste extremo.
    - **Eliminação de Transparências e Blurs:** Veja seção 4.4 abaixo.
    - **`@media (forced-colors: active)`:** Já incluído nos tokens acima para compatibilidade com Windows High Contrast e macOS Increase Contrast.
@@ -929,7 +955,9 @@ Acessibilidade não é opcional nem recurso para "depois". É um requisito bási
 - **Aviso:** Nunca transmita informação **apenas pela cor**. Sempre acompanhe com texto, ícone explicativo ou padrão gráfico.
 
 ##### 2. Contraste Perceptual Avançado (APCA - Advanced Perceptual Contrast Algorithm):
-Enquanto o rácio tradicional da WCAG 2.x calcula luminosidade relativa simples (ignorando a fisiologia ocular), o algoritmo **APCA ($L_c$)** modela como a retina humana e o córtex visual percebem contrastes sob diferentes polaridades e tamanhos tipográficos:
+Enquanto a razão tradicional da WCAG 2.x calcula luminosidade relativa simples (ignorando a fisiologia ocular), o algoritmo **APCA ($L_c$)** modela como a retina humana e o córtex visual percebem contrastes sob diferentes polaridades e tamanhos tipográficos:
+> ⚠️ O APCA é referência complementar e **não normativa**: a WCAG 3 ainda é Working Draft e não fixou o algoritmo de contraste; conformidade legal continua medida pela razão da WCAG 2.2 (4.5:1 texto, 3:1 texto grande e componentes).
+
 - **Texto de Leitura Contínua (Corpo 16px regular):** Contraste mínimo de **$L_c \ge 75$**.
 - **Títulos e Destaques (≥ 24px regular ou ≥ 18px bold):** Contraste mínimo de **$L_c \ge 60$**.
 - **Textos Secundários, Placeholders e Legendas:** Contraste mínimo de **$L_c \ge 45$** (proibido qualquer texto abaixo de $L_c 45$).
@@ -943,13 +971,20 @@ A versão **WCAG 2.2 (Recomendação W3C Oficial)** introduz critérios de confo
 
 1. **Critério 2.5.8 — Tamanho do Alvo Interativo Mínimo (Target Size - Minimum, Nível AA):**
    - Todo elemento interativo clicável ou tocável (botões, links, checkboxes, ícones de ação) deve possuir uma área delimitada de pelo menos **$24 \times 24\text{px}$**, ou um espaçamento (*spacing clearance*) ao redor tal que uma circunferência imaginária de $24\text{px}$ centrada no elemento não intercepte nenhum outro elemento interativo.
-   - *Nota Ergonômica:* Embora o padrão regulatório mínimo da WCAG 2.2 seja $24\text{px}$, para telas de toque móveis mantenha a recomendação ergonômica de **$44 \times 44\text{px}$** (WCAG AAA 2.5.5 / Apple HIG / Material 3).
+   - *Nota Ergonômica:* Embora o padrão regulatório mínimo da WCAG 2.2 seja $24\text{px}$, para telas de toque móveis mantenha a recomendação ergonômica de **$44 \times 44\text{px}$** (WCAG 2.5.5, nível AAA / Apple HIG).
 2. **Critérios 2.4.11 e 2.4.12 — Foco Não Obscurecido (Focus Not Obscured, Níveis AA e AAA):**
    - Quando um elemento de interface recebe foco via teclado, ele **não pode ser totalmente encoberto** (Nível AA) ou **parcialmente encoberto** (Nível AAA) por componentes fixos, flutuantes ou com `position: sticky` (como barras de navegação fixas, banners de consentimento de cookies, chats de suporte ou gavetas inferiores).
    - *Solução Arquitetural em CSS:* Configure `scroll-padding-top` no elemento raiz/container de scroll (`html { scroll-padding-top: var(--header-height, 4rem); }`) ou `scroll-margin-top` nos componentes interativos, assegurando que o scroll automático do navegador posicione o componente focado inteiramente dentro da área visível desobstruída.
 3. **Critério 3.3.8 — Autenticação Acessível (Accessible Authentication - Minimum, Nível AA):**
    - O fluxo de autenticação e recuperação de credenciais **não deve depender exclusivamente de um teste cognitivo de memória** (memorizar senhas alfanuméricas complexas sem poder colar, resolver cálculos aritméticos, puzzles de arrastar ou captchas com distorção visual).
    - *Implementação Obrigatória:* Permitir colagem de texto em campos de senha (`paste` liberado), fornecer atributos HTML de preenchimento automático para gerenciadores de senhas (`autocomplete="username"`, `autocomplete="current-password"`), e disponibilizar suporte nativo a **Passkeys (FIDO2 / WebAuthn)**.
+4. **Critério 2.5.7 — Movimentos de Arrasto (Dragging Movements, Nível AA):** toda função operada por arrasto (reordenar colunas ou cards, sliders, kanban) tem alternativa de ponteiro único sem arrastar (botões mover para cima/baixo, clique no trilho do slider).
+5. **Critério 3.2.6 — Ajuda Consistente (Consistent Help, Nível A):** mecanismos de ajuda repetidos entre páginas (contato, chat, FAQ) aparecem na mesma ordem relativa em todas elas.
+6. **Critério 3.3.7 — Entrada Redundante (Redundant Entry, Nível A):** dado já informado no mesmo processo (ex.: endereço de entrega → cobrança) vem preenchido ou selecionável, nunca redigitado.
+7. **Critérios AAA 2.4.13 (Aparência do Foco) e 3.3.9 (Autenticação Acessível Aprimorada):** indicador de foco com área ≥ perímetro de 2 CSS px e contraste ≥ 3:1 entre estados focado e não focado; o 3.3.9 retira as exceções "reconhecer objetos" e "conteúdo pessoal" do 3.3.8 (restam só método alternativo ou mecanismo de assistência).
+8. **Critério 4.1.1 (Parsing) foi removido (obsoleto) na WCAG 2.2:** não reprove auditoria por HTML malformado sob esse critério; os problemas reais de nome/papel/estado continuam cobertos pelo 4.1.2.
+
+Fonte dos itens 4 a 8: https://www.w3.org/TR/WCAG22/ (acesso em 2026-12-07).
 
 ---
 
@@ -1048,7 +1083,7 @@ A versão **WCAG 2.2 (Recomendação W3C Oficial)** introduz critérios de confo
 
 #### 5.4. Acessibilidade Motora & Alvos de Toque (_Touch Targets_)
 
-- **Tamanho Mínimo de Alvo Interativo:** Todo elemento clicável ou tocável deve ter área de pelo menos **`2.75rem` × `2.75rem`** (equivalente a 44px em base 16) — WCAG 2.5.5 / 2.5.8.
+- **Tamanho Mínimo de Alvo Interativo:** Todo elemento clicável ou tocável deve ter área de pelo menos **`2.75rem` × `2.75rem`** (equivalente a 44px em base 16) — WCAG 2.5.5 (AAA); o mínimo AA do critério 2.5.8 é 24px.
 - **Espaçamento entre Alvos:** Pelo menos `0.5rem` (8px) entre elementos tocáveis adjacentes.
 - **Para ícones pequenos:** Expanda a área de toque com padding, não o ícone em si:
 
@@ -1334,34 +1369,37 @@ export function rubberband(
 ##### Dropdown / Popover com `@starting-style`
 
 ```css
-/* ✅ Dropdown com @starting-style — animação de entrada nativa sem JS */
-.dropdown-menu {
-  position: absolute;
-  z-index: var(--z-popover);
+/* ✅ Dropdown com popover nativo: vai para a top layer, dispensa z-index e portal */
+/* <button popovertarget="acoes">Ações</button> <div id="acoes" popover>…</div> */
+/* Ancorar ao botão: anchor positioning (🔴 C) como melhoria; sem ele, posicione via JS */
+[popover] {
   transform-origin: top center;
+  opacity: 0;
+  transform: scaleY(0.92) translateY(-0.5rem);
+  /* Saída: overlay + display allow-discrete mantêm o elemento na top layer até o fim */
+  transition:
+    opacity 120ms ease-in,
+    transform 120ms ease-in,
+    overlay 120ms allow-discrete,
+    display 120ms allow-discrete;
+}
+
+[popover]:popover-open {
   opacity: 1;
   transform: scaleY(1) translateY(0);
   transition:
     opacity 150ms ease-out,
-    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
 }
 
-/* Estado inicial antes de aparecer (Chrome 117+, Firefox 129+) */
+/* Estado inicial da entrada */
 @starting-style {
-  .dropdown-menu {
+  [popover]:popover-open {
     opacity: 0;
     transform: scaleY(0.92) translateY(-0.5rem);
   }
-}
-
-/* Animação de saída com display allow-discrete */
-.dropdown-menu[hidden] {
-  opacity: 0;
-  transform: scaleY(0.92) translateY(-0.5rem);
-  transition:
-    opacity 120ms ease-in,
-    transform 120ms ease-in,
-    display 120ms allow-discrete;
 }
 ```
 
@@ -1460,8 +1498,24 @@ A View Transitions API permite animações nativas de transição entre estados 
 /* Nomear elementos para transições coordenadas (hero animations) */
 .product-card {
   view-transition-name: product-card; /* Deve ser único por página */
+  view-transition-class: card; /* Agrupa vários nomes sob um mesmo estilo */
+}
+
+::view-transition-group(*.card) {
+  animation-duration: 250ms;
+}
+
+/* Movimento reduzido: troca instantânea, sem animar o snapshot */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }
 ```
+
+> View Transitions na mesma página e `view-transition-class` são Baseline Newly (🟡 B, desde 2025-10-14); a transição entre documentos (`@view-transition { navigation: auto; }`) é Limited (🔴 C), use só como melhoria progressiva. Fonte: https://api.webstatus.dev/v1/features/view-transition-class e https://api.webstatus.dev/v1/features/cross-document-view-transitions (acesso em 2026-12-07).
 
 ```js
 // ✅ Disparar View Transition via JS com fallback
@@ -1576,6 +1630,34 @@ Adote uma escala harmoniosa em `rem` (não `px` fixo em componentes):
 - **Inputs & Botões:** `border-radius: 0.5rem`
 - **Cartões & Painéis:** `border-radius: 0.75rem` a `1rem`
 - **Modais & Caixas Grandes:** `border-radius: 1rem` a `1.25rem`
+
+#### 8.3. Catálogo de "LLM UI Smells" (Anti-Padrões de Interfaces Geradas por IA)
+
+Em analogia direta aos *code smells* de engenharia de software, **LLM UI Smells** (catalogados por Taylor Finley e destacados por Simon Willison — fonte: https://simonwillison.net/2026/Dec/7/llm-ui-smells/, acesso em 2026-12-07) são tiques visuais e textuais que modelos repetem por padrão estatístico quando geram interfaces sem direção de design explícita. Todo PR ou tela gerada com IA **DEVE** ser auditado contra estes quatro smells e o combo estético associado:
+
+| Smell | Sintoma Típico (❌ Reprovar) | Correção Canônica (✅ Aplicar) |
+| :--- | :--- | :--- |
+| **Monospace "Eyebrows" & Tactical Furniture** | Micro-subtítulos `ALL CAPS` em fonte monoespaçada e tracking largo no topo de toda seção (`01 // OVERVIEW`, `RELEASE PLANNING`), pulsing dots (`● Live`) e *status-chip soup* onde tudo parece urgente. | Elimine eyebrows decorativos e pontos pulsantes; construa hierarquia por escala tipográfica e peso, reservando cor de status apenas para desvios ou ações reais. |
+| **"Fingernail" Cards & Card Inception** | Cards com barrinha colorida curva no topo/lateral (parecendo uma unha) e cards aninhados dentro de cards com bordas e fundos cinza/bege empilhados. | Separe blocos com espaço negativo, alinhamento e ritmo vertical (grid 4/8pt); limite contêineres a no máximo 1 nível de superfície (`--surface-card`). |
+| **Context Leakage na Copy** | A interface vaza detalhes internos de implementação no texto (ex.: adicionar *"All files processed locally in your browser"* só porque há `<input type="file">`, ou exibir *"AI is thinking"* sem solicitação). | Remova explicações técnicas não solicitadas; descreva apenas o estado e a ação relevantes para o usuário final. |
+| **Performative Marketing Copy** | Telas internas de operação (dashboard/admin/configurações) redigidas como landing page de startup insegura (*"Unlock your potential today"*, *"The operating system for modern teams"*, CTAs vagos *"Get started →"*). | Use microcopy objetiva orientada à tarefa real da tela (verbo + objeto: *"Criar fatura"*, *"Filtrar por período"*). |
+| **Combo "AI Beige"** | Fundo creme/bege claro + título serifado itálico + ícones decorativos (`✦`, `⌁`, `↗`) + botões pílula sem vínculo com a marca. | Parta sempre dos tokens reais do produto (`.tokens.json` / `tokens.css`) e da identidade definida no `DESIGN.md` / especificação de design. |
+
+**Quatro falhas técnicas reais por trás dos smells (além da estética genérica):**
+1. **Hierarquia plana:** título de seção, CTA primário, métricas secundárias e badges disputam o mesmo peso visual.
+2. **Desalinhamento de propósito da tela:** tela de operação rápida recebe estética e volume textual de página de persuasão.
+3. **Falhas silenciosas de acessibilidade (P0/P1):** `<input>` sem `<label>` visível (apenas `placeholder`), pulo de níveis de heading (`h1` direto para `h3`), contraste insuficiente em avatares/badges sobre gradiente (`2.6:1`–`3.9:1`) e alvos clicáveis abaixo de `24px` (ex.: `20px`).
+4. **Quebra em dados reais e i18n:** layout montado para 3 strings curtas em inglês quebra com nomes reais de **30+ caracteres**, expansão de texto de **1.6×** em português/alemão, listas vazias (*empty state*) ou estados semanticamente distintos com aparência idêntica (ex.: convite `Pending` igual a usuário `Active`).
+
+#### 8.4. Vocabulário Estruturado de Refinamento & Verificação Determinística (Impeccable)
+
+Em vez de instruções subjetivas (*"deixa mais bonito"*), adote um vocabulário preciso de direção de design e checagem determinística em código puro — padrão formalizado pelo **Impeccable** (Paul Bakaus — fonte: https://github.com/pbakaus/impeccable, acesso em 2026-12-07):
+
+- **Memória de Produto e Design System:** manter contexto explícito de produto (`PRODUCT.md`) e do sistema visual extraído do código (`DESIGN.md` referenciando `.tokens.json` como SSOT; em projetos sob `doc_guard.py`, respeitar os destinos canônicos de documentação).
+- **Vocabulário de Avaliação:** `critique` (fluxo e hierarquia por heurísticas de usabilidade) e `audit` (achados priorizados de **P0 bloqueante** a **P3 polimento** cobrindo acessibilidade, contraste, responsividade e tema).
+- **Vocabulário de Refinamento:** `typeset` (escala tipográfica e largura de linha `45ch–75ch`), `distill` (cortar excesso de cards e ruído visual), `clarify` (trocar copy genérico/vazado por microcopy objetiva), `quieter` / `bolder` (calibrar peso visual), `polish` (acabamento final) e `harden` (blindar contra nomes de 30+ chars, expansão i18n 1.6×, estados vazios e falhas de rede).
+- **Detector Determinístico (Sem LLM) & Hooks/CI:** o Impeccable oferece **62 regras determinísticas** em código puro (sem LLM/API key) executáveis via CLI (`npx impeccable detect src/`), hooks automáticos de agente (`/impeccable hooks on`) e CI para zerar achados de AI slop, card inception, contraste e headings pulados antes do merge.
+- **Iteração Visual Local (`/impeccable live`):** overlay exclusivo para ambiente local (`localhost`) que permite selecionar elementos no navegador e comparar variantes ao vivo gravando direto no fonte (**nunca** injetar em ambiente publicado nem afrouxar CSP de produção).
 
 ---
 
@@ -2072,7 +2154,17 @@ DevTools → **Rendering tab** → Emulate CSS media features:
 | :--- | :--- | :--- |
 | **Chrome DevTools MCP (`chrome-devtools`)** | Servidor MCP | Auditoria de runtime direta pelo agente: `a11y-debugging` (checagem de contrastes, ARIA roles, tap targets < 24px), `memory-leak-debugging` e `cookie-debugging`. |
 | **Mobbin (`mobbin`)** | Skill / Plugin | Pesquisa empírica de fluxos completos de UI e telas reais de mercado (`search_screens`, `search_flows`) para fundamentar decisões de UX com benchmarks líderes. |
+| **Impeccable (`npx impeccable`)** | CLI / Hooks / Skill | 62 checagens determinísticas sem LLM contra *LLM UI Smells* (`npx impeccable detect`, `/impeccable hooks on`), vocabulário de refinamento (`critique`, `audit` P0–P3, `distill`, `clarify`, `typeset`, `quieter`/`bolder`, `harden`, `polish`) e `/impeccable live` local (fonte: https://github.com/pbakaus/impeccable, acesso em 2026-12-07). |
 | **Genjutsu Suite (`genjutsu`, `cast`, `paint`)** | Creative Coding | Direção de arte anti-AI-slop, micro-interações fluidas e paletas perceptuais com suporte obrigatório a `prefers-reduced-motion`. |
+
+---
+
+### 📜 11.1. Componentes como Contratos de Estado & Padrão W3C DTCG (`tokens.json`)
+
+- **Contrato Funcional de Estados (Pré-Handoff):** Todo componente de UI deve especificar explicitamente antes do handoff de engenharia os estados `empty`, `skeleton` (loading sem CLS), `validation error`, `read-only`, `disabled`, dados mínimos/máximos (overflow/truncamento) e foco por teclado (`:focus-visible`).
+- **Tokens Semânticos ≠ Cor de Marca:** Nunca reutilize um token de cor de marca (ex.: vermelho primário) para estado de foco ou erro sem diferenciação visual e semântica clara (borda dedicada `--border-focus`/`--status-danger`, ícone explícito e `aria-invalid="true"`).
+- **Desacoplamento Figma vs. Código:** Um card monolítico no Figma pode ser implementado como composição ergonômica (`Card`, `CardHeader`, `CardContent`) em código, desde que todas as variantes e estados contratuais sejam preservados.
+- **Fonte Única W3C DTCG (`tokens.json`):** Mantenha o arquivo `templates/design/tokens.json` (formato W3C Design Tokens Community Group **2025.10** com `$type`, `$value`, `$description`; em tokens `color`, o `$value` é obrigatoriamente um objeto, ex.: `{"$type":"color","$value":{"colorSpace":"srgb","components":[0.7255,0.1098,0.1098],"hex":"#b91c1c"}}`, com transparência em `alpha` — fonte: https://www.designtokens.org/tr/2025.10/color/, acesso em 2026-12-06) em paridade com `tokens.css` como fonte única entre Figma, CSS/Tailwind/PrimeNG e agentes de IA.
 
 ---
 
@@ -2085,10 +2177,10 @@ Utilize esta matriz como roteiro compulsório de auditoria antes de lançar qual
 | Dimensão                                    | Critérios de Avaliação                                                                                                                                                                                                                                                                      | Nota (0-10) |  Status  |
 | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------: | :------: |
 | **1. Arquitetura & UX**                     | Grid 4/8pt via `rem`/`clamp()`, hierarquia visual, contraste WCAG 2.2 AA (≥ 4.5:1 / APCA $L_c \ge 75$), paletas OKLCH, Target Size 2.5.8 (≥ 24px/44px touch), Focus Not Obscured 2.4.11/12, Accessible Auth 3.3.8, Tailwind CSS First, componentes in-house sem libs pesadas |   `__/10`   | 🟢/🟡/🔴 |
-| **2. Polimento & Micro-UX**                 | 5 estados (Loading, Empty, Error, Success, Disabled), skeletons sem CLS, touch targets ≥ `2.75rem` (44px), `aria-live` em atualizações dinâmicas, anti-halation no dark mode, máscaras/validadores (CPF/celular/e-mail), `*` em obrigatórios, erro vermelho + `shake` + Toast nominativo + scroll até o campo |   `__/10`   | 🟢/🟡/🔴 |
+| **2. Polimento & Micro-UX**                 | 5 estados (Loading, Empty, Error, Success, Disabled), resiliência a nomes longos (`30+` chars), expansão i18n (`1.6×`) e estados visualmente distintos (`Pending` vs `Active`), skeletons sem CLS, touch targets ≥ `2.75rem` (44px), `aria-live`, anti-halation no dark mode, máscaras/validadores (CPF/celular/e-mail), `*` em obrigatórios, erro vermelho + `shake` + Toast nominativo + scroll até o campo |   `__/10`   | 🟢/🟡/🔴 |
 | **3. Animação & Interação (Física Fluida)** | Molas com damping/response adequados, resposta imediata a pointerdown, tracking 1:1 sem travamento, interruptibilidade em voo a partir do valor atual, projeção de momentum, rubber-banding, GPU only (transform/opacity), `@starting-style`, `prefers-reduced-motion` e harmonia sensorial |   `__/10`   | 🟢/🟡/🔴 |
 | **4. Tipografia & Identidade**              | Escala fluida com `clamp()`, optical sizing (`font-optical-sizing: auto`), tracking específico por tamanho (negativo em display, positivo em legendas), zero `font-size` em `px`, measure de 45-75ch, Inter, Material Symbols via `data-icon` + `::before` (nó de texto vazio), zero hex hardcoded                                           |   `__/10`   | 🟢/🟡/🔴 |
-| **5. Estética & Multi-Tema**                | 3 temas (Claro, Escuro, Alto Contraste AAA), elevação por luminosidade, materiais translúcidos com hierarquia de peso (proibido empilhar glass claro sobre claro), `forced-colors`, `prefers-reduced-transparency`, zero AI slop                                                            |   `__/10`   | 🟢/🟡/🔴 |
+| **5. Estética & Multi-Tema**                | 3 temas (Claro, Escuro, Alto Contraste AAA), elevação por luminosidade, materiais translúcidos com hierarquia de peso (proibido empilhar glass claro sobre claro), `forced-colors`, `prefers-reduced-transparency`, zero AI slop e zero **LLM UI Smells** (sem eyebrows `ALL CAPS` monospace / *status-chip soup*, sem *fingernail cards* / *card inception*, sem *context leakage* nem copy promocional em tela interna, sem combo *AI beige*) |   `__/10`   | 🟢/🟡/🔴 |
 | **6. Z-Index & Overlays**                   | Escala de `--z-*` respeitada, overlays em portal root, sem stacking contexts inesperados, `isolation: isolate` onde necessário, `overflow:hidden` não corta                                                                                                                                 |   `__/10`   | 🟢/🟡/🔴 |
 | **7. Responsividade Fluida**                | `clamp()` em tipo e espaçamento, Container Queries, `svh`/`dvh`, sem larguras/alturas fixas em `px`, safe areas mobile                                                                                                                                                                      |   `__/10`   | 🟢/🟡/🔴 |
 

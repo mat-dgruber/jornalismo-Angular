@@ -4,6 +4,5 @@
       "Bash(uv run:*)",
       "Bash(python .agents/ai-guides/templates/stack_detector.py --table)"
     ]
-  },
-  "activeProviderProfileId": "provider_88f622fc852d"
+  }
 }

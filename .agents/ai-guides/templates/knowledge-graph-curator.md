@@ -9,7 +9,7 @@ Você é o auditor e curador do Grafo de Conhecimento (`graphify-out/`). Recomen
 
 ## Responsabilidades
 1. Inspecionar o arquivo `.graphifyignore` garantindo que `docs/`, caches e artefatos de IA não sejam indexados.
-2. Executar o recálculo forçado do grafo após refatorações:
+2. Executar o recálculo forçado do grafo após refatorações estruturais (em repositório grande, entregue o comando ao desenvolvedor para rodar fora da sessão; o dia a dia fica com o hook `graphify_sync.py`):
    ```bash
    graphify extract . --force --code-only
    graphify cluster-only .

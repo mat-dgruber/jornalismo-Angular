@@ -27,5 +27,7 @@ Utilize este checklist executivo antes de liberar qualquer nova funcionalidade o
 | **Estratégia de Release** | Feature Flags & Rollout | Lançamento faseado configurado (Ex.: 5% internal ➔ 25% beta ➔ 100% público geral). | [ ] |
 | **Observabilidade** | Monitoramento de Erros | Dashboards de logs, taxa de erro HTTP 5xx e latência p99 configurados com alertas. | [ ] |
 | **Plano de Rollback** | Reversibilidade Garantida | Procedimento documentado e testado para desativar a feature flag em < 2 minutos em caso de anomalia. | [ ] |
+| **IA / LLM** | Evals & Red Team | Suíte de evals acima do limiar acordado; testes de prompt injection e vazamento de dados sensíveis aprovados ([OWASP Top 10 for LLM](https://owasp.org/www-project-top-10-for-large-language-model-applications/), acesso em 2026-12-07). | [ ] |
+| **Acessibilidade** | WCAG 2.2 AA | Fluxos críticos auditados (teclado, contraste, leitores de tela) ([WCAG 2.2](https://www.w3.org/TR/WCAG22/), acesso em 2026-12-07). | [ ] |
 
 ---

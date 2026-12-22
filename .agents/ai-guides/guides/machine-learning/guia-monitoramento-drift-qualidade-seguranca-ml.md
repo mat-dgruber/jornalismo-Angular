@@ -59,7 +59,8 @@ Para detectar drift sem aguardar semanas pela chegada do rótulo real (*ground t
 
 ### 3.1. Teste Kolmogorov-Smirnov (KS-Test) — Variáveis Numéricas Contínuas
 O teste KS calcula a distância máxima entre as distribuições acumuladas (CDFs) de duas amostras independentes.
-- Se o p-valor for menor que $\alpha = 0.05$, rejeita-se a hipótese nula de que os dados vêm da mesma distribuição:
+- Se o p-valor for menor que $\alpha = 0.05$, rejeita-se a hipótese nula de que os dados vêm da mesma distribuição.
+- **Cuidado com volumes grandes:** com $n$ alto, o p-valor fica significativo até para diferenças irrelevantes (fadiga de alerta). Use amostra de tamanho fixo e decida também pelo tamanho de efeito (a própria `statistic` KS), com limiar calibrado por feature no histórico:
 
 ```python
 # src/meu_modelo/monitoring/drift.py
@@ -87,6 +88,7 @@ $$\text{PSI} = \sum \left( \% \text{Atual} - \% \text{Referência} \right) \time
   - $\text{PSI} < 0.10$: Distribuição estável. Nenhuma ação necessária.
   - $0.10 \le \text{PSI} < 0.25$: Drift moderado detectado. Recomenda-se investigar e agendar retreino.
   - $\text{PSI} \ge 0.25$: **Drift significativo.** Alerta imediato disparado; avaliar rollback ou retreino emergencial.
+- **Bins vazios:** some um epsilon pequeno aos percentuais antes do $\ln$ para evitar $\ln(0)$ e divisão por zero.
 
 ---
 
@@ -100,18 +102,20 @@ O **Evidently AI** é a ferramenta padrão corporativa para compilação de rela
 ```python
 # src/meu_modelo/monitoring/evidently_report.py
 import pandas as pd
-from evidently.report import Report
-from evidently.metric_preset import DataDriftPreset, TargetDriftPreset
+# API do Evidently >= 0.7 (os módulos legados `evidently.report`/`evidently.metric_preset` foram removidos).
+# Fonte: https://docs.evidentlyai.com/faq/migration (acesso em 2026-12-06)
+from evidently import Report
+from evidently.presets import DataDriftPreset
 
 def generate_evidently_drift_report(ref_df: pd.DataFrame, curr_df: pd.DataFrame, report_path: str):
-    """Compila relatório executivo de drift com Evidently AI."""
-    drift_report = Report(metrics=[
-        DataDriftPreset(),
-        TargetDriftPreset()
-    ])
+    """Compila relatório executivo de drift com Evidently AI.
 
-    drift_report.run(reference_data=ref_df, current_data=curr_df)
-    drift_report.save_html(report_path)
+    Inclua a coluna-alvo nos DataFrames para que o drift do target entre no preset.
+    """
+    drift_report = Report([DataDriftPreset()])
+
+    snapshot = drift_report.run(curr_df, ref_df)  # (current, reference)
+    snapshot.save_html(report_path)
     print(f"Relatório visual de drift gravado em {report_path}")
 ```
 
@@ -123,7 +127,7 @@ Para evitar que anomalias silenciosas de schema quebrem o pipeline, implementamo
 
 ```python
 # src/meu_modelo/schemas/contracts.py
-import pandera as pa
+import pandera.pandas as pa  # namespace por backend; o top-level será depreciado (https://pandera.readthedocs.io/en/stable/, acesso em 2026-12-07)
 from pandera.typing import Series
 
 class CreditFeaturesContract(pa.DataFrameModel):
@@ -149,7 +153,7 @@ def validate_ingestion_data(df):
 Projetos de Machine Learning lidam rotineiramente com dados sensíveis de usuários. O desenvolvimento deve seguir os princípios de **Privacy by Design**:
 
 ### 6.1. Anonimização e K-Anonimato
-- **Identificadores Diretos:** CPF, RG, Nome e E-mail devem ser removidos ou submetidos a hash criptográfico com salt (`SHA-256 + PEPPER`) antes de qualquer ingestão.
+- **Identificadores Diretos:** CPF, RG, Nome e E-mail devem ser removidos ou pseudonimizados com **HMAC-SHA256** (RFC 2104, https://www.rfc-editor.org/rfc/rfc2104, acesso em 2026-12-07) usando chave mantida em KMS/1Password e rotacionável antes de qualquer ingestão; hash simples (mesmo com salt) de espaço pequeno como CPF é revertido por força bruta. O resultado continua sendo dado pessoal pseudonimizado sob a LGPD.
 - **K-Anonimato:** Um dataset é $k$-anônimo se qualquer combinação de quase-identificadores (ex.: CEP + Idade + Gênero) identifica no mínimo $k$ indivíduos distintos, impossibilitando a reidentificação direta.
 
 ### 6.2. Dados Sintéticos para Ambientes de Teste
@@ -158,18 +162,21 @@ Projetos de Machine Learning lidam rotineiramente com dados sensíveis de usuár
 ```python
 # Exemplo de geração segura de dados sintéticos para testes
 from sdv.single_table import GaussianCopulaSynthesizer
-from sdv.metadata import SingleTableMetadata
+from sdv.metadata import Metadata
 
 def generate_synthetic_test_data(real_sample_df, num_rows: int = 1000):
-    metadata = SingleTableMetadata()
-    metadata.detect_from_dataframe(real_sample_df)
+    # SDV 2.x: metadata e I/O dos synthesizers usam dict {nome_tabela: DataFrame}
+    data = {"amostra": real_sample_df}
+    metadata = Metadata.detect_from_dataframes(data)
 
     synthesizer = GaussianCopulaSynthesizer(metadata)
-    synthesizer.fit(real_sample_df)
+    synthesizer.fit(data)
 
     # Gera dados com as mesmas correlações estatísticas, sem PII real
-    return synthesizer.sample(num_rows=num_rows)
+    return synthesizer.sample(num_rows=num_rows)["amostra"]
 ```
+
+> API do SDV 2.x (`SingleTableMetadata` foi removida e o I/O unificado na v2.0.0): https://github.com/sdv-dev/SDV/releases/tag/v2.0.0 (acesso em 2026-12-07); exemplo validado com `sdv==2.2.0`.
 
 ---
 
@@ -192,10 +199,10 @@ tensors = load_file("model.safetensors")
 
 ### 7.2. Proteção contra Data Poisoning (Envenenamento de Dados)
 Ataques de envenenamento inserem deliberadamente amostras maliciosas no dataset de treino para criar *backdoors* ou degradar a performance do modelo em categorias específicas.
-- **Defesa:** Assinatura criptográfica SHA-256 dos datasets no DVC e checagem de integridade contra desvios estatísticos súbitos antes do retreinamento automático.
+- **Defesa:** Integridade via hashes de conteúdo do DVC (`.dvc`/`dvc.lock`, MD5 — hash não é assinatura; https://dvc.org/doc/user-guide/project-structure/dvc-files) + **assinatura** do manifesto com `cosign sign-blob` (Sigstore; https://github.com/sigstore/cosign/blob/main/doc/cosign_sign-blob.md) verificada antes do retreino (acesso em 2026-12-07), e checagem de integridade contra desvios estatísticos súbitos antes do retreinamento automático.
 
 ### 7.3. Proteção contra Injeção de Prompt & Jailbreak (LLMOps)
-Para serviços consumindo Large Language Models, as entradas e saídas de usuários devem ser filtradas por camadas de **Guardrails determinísticos** (como NeMo Guardrails ou Llama Guard), prevenindo exfiltração de dados e desvios de persona.
+Para serviços consumindo Large Language Models, combine controles **determinísticos** (allowlist de ferramentas, schemas de saída validados, limites de escopo) com classificadores **probabilísticos** (Llama Guard, NeMo Guardrails) sobre entradas e saídas, prevenindo exfiltração de dados e desvios de persona. Mapeie os controles contra o OWASP Top 10 for LLM Applications 2026 (https://genai.owasp.org/top-10-for-llm-applications-2026/) e, em agentes/MCP, o OWASP Top 10 for Agentic Applications 2026 (https://genai.owasp.org/top-10-for-agentic-applications-2026/) (acesso em 2026-12-07).
 
 ---
 

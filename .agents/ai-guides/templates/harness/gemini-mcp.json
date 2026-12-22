@@ -2,7 +2,7 @@
   "general": {
     "enableNotifications": true,
     "plan": {
-      "directory": "docs/ai/plans/*"
+      "directory": "docs/ai/plans"
     }
   },
   "experimental": {

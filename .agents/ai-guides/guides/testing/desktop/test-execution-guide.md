@@ -75,12 +75,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # Node 20 EOL em 2026-04-30; Playwright suporta 22.x/24.x/26.x (https://github.com/nodejs/Release e https://playwright.dev/docs/intro, acesso em 2026-12-07)
           cache: 'npm'
       - run: npm ci
+      # Gate de 80%: test.coverage.thresholds = { lines: 80, functions: 80, branches: 80, statements: 80 } no vitest.config.ts
+      # (o Vitest falha a execução abaixo do mínimo; https://vitest.dev/config/coverage.html, acesso em 2026-12-07)
       - run: npm run test:unit -- --coverage
-      - name: Verifica cobertura mínima de 80%
-        run: npx c8 check-coverage --lines 80 --functions 80 --branches 75
 
   e2e-matrix:
     name: E2E Tests on ${{ matrix.os }}
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # Node 20 EOL em 2026-04-30; Playwright suporta 22.x/24.x/26.x (https://github.com/nodejs/Release e https://playwright.dev/docs/intro, acesso em 2026-12-07)
           cache: 'npm'
       - run: npm ci
       - run: npm run build

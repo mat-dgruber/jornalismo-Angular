@@ -14,16 +14,23 @@ Contêineres não são máquinas virtuais; são processos isolados executados so
 3. **Execução Estrita como Usuário Não-Root:** O processo principal NUNCA deve rodar com UID 0 (root). Utilize `USER nonroot:nonroot` ou UID numérico explícito $\ge 10001$.
 4. **BuildKit Cache Mounts:** Utilize `--mount=type=cache` para gerenciar caches de pacotes (`npm`, `pip`, `go build`) sem persistir bytes transitórios nas camadas finais da imagem.
 5. **Zero Vulnerabilidades Críticas:** A esteira de CI deve rodar `trivy image --severity HIGH,CRITICAL --exit-code 1` e falhar o build perante vulnerabilidades com correção disponível.
+6. **Pinning por Digest Imutável (`@sha256:...`):** Em manifestos de produção, referencie imagens por digest criptográfico imutável (ex.: `ghcr.io/empresa/api:1.2.0@sha256:...`), proibindo tags mutáveis como `:latest`.
 
 ### 1.2. Dockerfile Canônico Corporativo (Exemplo Poliglota Node.js/TypeScript)
 
 ```dockerfile
-# syntax=docker/dockerfile:1.6
+# syntax=docker/dockerfile:1
+# Em produção, fixe cada FROM por digest (ex.: node:22-trixie-slim@sha256:<digest>, resolvido com
+# `docker buildx imagetools inspect`) e atualize via Dependabot/Renovate.
+# Fonte: https://docs.docker.com/build/building/best-practices/ (acesso em 2026-12-07)
 
 # ==========================================
 # Etapa 1: Builder (Compilação e Resolução)
 # ==========================================
-FROM node:22-alpine AS builder
+# Mesma libc (glibc/Debian 13) e mesmo major do runtime distroless: addons nativos
+# (bcrypt, sharp, engines do Prisma) compilados em musl (alpine) quebram no runtime.
+# Fonte: https://github.com/GoogleContainerTools/distroless/blob/main/nodejs/README.md (acesso em 2026-12-06)
+FROM node:22-trixie-slim AS builder
 
 WORKDIR /app
 
@@ -42,7 +49,7 @@ RUN npm run build && npm prune --omit=dev
 # ==========================================
 # Etapa 2: Imagem Final de Produção (Distroless)
 # ==========================================
-FROM gcr.io/distroless/nodejs22-debian12:nonroot AS production
+FROM gcr.io/distroless/nodejs22-debian13:nonroot AS production
 
 WORKDIR /app
 
@@ -109,6 +116,14 @@ spec:
       labels:
         app: billing-api
     spec:
+      automountServiceAccountToken: false # Sem token da API no Pod se o app não chama o kube-apiserver
+      topologySpreadConstraints: # Réplicas espalhadas entre zonas: perder uma zona não derruba o serviço
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: billing-api
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -119,7 +134,7 @@ spec:
 
       containers:
         - name: app
-          image: ghcr.io/empresa/billing-api:sha-11bd719
+          image: ghcr.io/empresa/billing-api:1.2.0@sha256:<digest>
           imagePullPolicy: IfNotPresent
 
           securityContext:
@@ -171,7 +186,21 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 64Mi
+---
+# Drains de nó (upgrade, autoscaler) nunca deixam menos de 2 réplicas no ar
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: billing-api
+  namespace: billing-service
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: billing-api
 ```
+
+Fontes: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/, https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/ e https://kubernetes.io/docs/tasks/run-application/configure-pdb/ (acesso em 2026-12-07). Em clusters ≥ 1.35, o *in-place pod resize* é estável: `resizePolicy` por contêiner permite ajustar CPU/memória sem recriar o Pod (https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/, acesso em 2026-12-07).
 
 ### 2.3. NetworkPolicy: Princípio de Zero-Trust (Default-Deny)
 Por padrão no Kubernetes, todos os Pods conversam livremente com qualquer outro Pod da rede. Em ambiente corporativo CPB, todo namespace inicia com política de bloqueio total de tráfego de entrada e saída:
@@ -189,7 +218,45 @@ spec:
     - Egress
 ```
 
-O tráfego de entrada é aberto **exclusivamente** para o Ingress Controller corporativo, e a saída é restrita para o DNS do cluster (`kube-dns`) e para os serviços explicitamente autorizados.
+O tráfego de entrada é aberto **exclusivamente** para o namespace do **Gateway** corporativo (Gateway API: `Gateway` + `HTTPRoute`), e a saída é restrita para o DNS do cluster (`kube-dns`) e para os serviços explicitamente autorizados. O `ingress-nginx` da comunidade está aposentado desde março/2026, sem releases nem correções de segurança; não o use em clusters novos e migre as annotations `nginx.ingress.kubernetes.io/*` existentes (https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/, acesso em 2026-12-07).
+
+### 2.4. Admission Policy: Digest Obrigatório no Cluster
+O checklist de CI não protege contra `kubectl apply` manual. Imponha no próprio API server com **ValidatingAdmissionPolicy** (CEL nativo, estável desde a v1.30; Kyverno/OPA Gatekeeper se precisar de mutação ou de políticas mais ricas — https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/, acesso em 2026-12-07). A política casa `pods` no grupo core (`""`), e não só `deployments`: Deployments, StatefulSets, DaemonSets, Jobs e CronJobs criam Pods, e uma regra só em `deployments` deixa essas cargas sem checagem. Como o objeto é o Pod, as expressões leem `object.spec` diretamente e checam também `initContainers` e `ephemeralContainers`, com `has()` para os campos opcionais:
+
+```yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: require-image-digest
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: >-
+        object.spec.containers.all(c, c.image.contains('@sha256:')) &&
+        (!has(object.spec.initContainers) ||
+         object.spec.initContainers.all(c, c.image.contains('@sha256:'))) &&
+        (!has(object.spec.ephemeralContainers) ||
+         object.spec.ephemeralContainers.all(c, c.image.contains('@sha256:')))
+      message: "Imagens devem ser fixadas por digest (@sha256:...)."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: require-image-digest
+spec:
+  policyName: require-image-digest
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        pod-security.kubernetes.io/enforce: restricted
+```
 
 ---
 
@@ -197,7 +264,7 @@ O tráfego de entrada é aberto **exclusivamente** para o Ingress Controller cor
 
 O Horizontal Pod Autoscaler (HPA) nativo do Kubernetes baseia-se prioritariamente em métricas de CPU e Memória, que são reativas e frequentemente lentas para reagir a picos de mensageria.
 
-Para cargas de trabalho que consom filas (RabbitMQ, SQS, Kafka), adota-se o **KEDA (Kubernetes Event-driven Autoscaling)**:
+Para cargas de trabalho que consomem filas (RabbitMQ, SQS, Kafka), adota-se o **KEDA (Kubernetes Event-driven Autoscaling)**:
 
 ```yaml
 apiVersion: keda.sh/v1alpha1
@@ -222,6 +289,9 @@ spec:
         name: keda-rabbitmq-auth
 ```
 
+### 3.1. Validação de CRDs de Cluster em Autoscalers e Node Pools Legados
+Alterações em CRDs de infraestrutura (como `ComputeClass` ou políticas de scheduling/autoscaling) devem ser validadas previamente em staging/canary verificando explicitamente o comportamento do autoscaler sobre **node pools legados** antes da promoção para produção.
+
 ---
 
 ## 4. Infraestrutura como Código com OpenTofu / Terraform
@@ -229,31 +299,32 @@ spec:
 ### 4.1. Governança de State Backend Remoto
 - O arquivo `.tfstate` contém dados sensíveis e segredos em texto puro.
 - **NUNCA** comite arquivos de estado no repositório Git.
-- O state backend remoto deve possuir criptografia em repouso (AES-256 / KMS) e locking distribuído (DynamoDB no caso de S3, ou lease nativo no GCS) para impedir execuções simultâneas concorrentes que corrompam a infraestrutura.
+- O state backend remoto deve possuir criptografia em repouso (AES-256 / KMS) e locking distribuído (no S3, `use_lockfile = true` com escrita condicional nativa — o lock via DynamoDB está depreciado no Terraform e é só alternativa no OpenTofu; mantenha ambos apenas durante a migração; no GCS, lease nativo) para impedir execuções simultâneas concorrentes que corrompam a infraestrutura. Fontes: https://opentofu.org/docs/language/settings/backends/s3/ e https://developer.hashicorp.com/terraform/language/backend/s3 (acesso em 2026-12-07).
+- **OpenTofu:** habilite a criptografia client-side do state com o bloco `terraform { encryption { key_provider "aws_kms" ... } }` (https://opentofu.org/docs/language/state/encryption/, acesso em 2026-12-07).
 
 ### 4.2. Estrutura Canônica de Módulos DRY
 
 ```
 terraform/
-├── modules/
-│   ├── vpc/
-│   ├── eks-cluster/
-│   └── rds-aurora/
-└── environments/
-    ├── staging/
-    │   ├── main.tf
-    │   ├── variables.tf
-    │   └── backend.tf
-    └── production/
-        ├── main.tf
-        ├── variables.tf
-        └── backend.tf
+  modules/
+    vpc/
+    eks-cluster/
+    rds-aurora/
+  environments/
+    staging/
+      main.tf
+      variables.tf
+      backend.tf
+    production/
+      main.tf
+      variables.tf
+      backend.tf
 ```
 
 ### 4.3. Pipeline de CI/CD para IaC
 O pipeline de infraestrutura deve executar rigorosamente três estágios:
 1. **Linting & Sintaxe:** `tofu fmt -check` e `tflint --recursive`.
-2. **Segurança e Conformidade:** `trivy config .` para detectar misconfigurations (ex.: buckets públicos acidentais ou security groups com `0.0.0.0/0`).
+2. **Segurança e Conformidade:** `trivy config .` para detectar misconfigurations (ex.: buckets públicos acidentais ou security groups com `0.0.0.0/0`). Fixe a própria ferramenta: action por SHA de commit e imagem/binário por digest ou checksum (no incidente CVE-2026-33634, imagens do Trivy referenciadas por digest não foram afetadas — https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23, acesso em 2026-12-07).
 3. **Speculative Plan:** `tofu plan -out=tfplan` executado em PRs, exibindo o diff exato dos recursos que serão criados, modificados ou destruídos.
 
 ---
@@ -266,4 +337,8 @@ O pipeline de infraestrutura deve executar rigorosamente três estágios:
 - [ ] A aplicação possui a tríade de probes configuradas (`startupProbe`, `livenessProbe` e `readinessProbe`)?
 - [ ] O contêiner roda com `readOnlyRootFilesystem: true` e `allowPrivilegeEscalation: false`?
 - [ ] As políticas de rede (NetworkPolicies) isolam o tráfego em modo zero-trust (default-deny)?
+- [ ] As imagens em produção utilizam pinning por digest imutável (`@sha256:...`) sem tags mutáveis (`:latest`)?
+- [ ] Alterações em CRDs de cluster foram validadas em staging contra autoscalers de node pools legados?
 - [ ] O estado remoto do OpenTofu/Terraform possui criptografia e locking habilitados?
+- [ ] Buckets GCS/S3 em IaC definem `uniform_bucket_level_access = true`, `public_access_prevention = "enforced"` (para privados) e zero bindings para `allUsers`/`allAuthenticatedUsers`?
+- [ ] Ingress/Load Balancers forçam redirect `HTTP → HTTPS` (zero downgrade) e utilizam certificados com SAN válido para todos os domínios registráveis?

@@ -325,13 +325,14 @@ Baixo Esforço Mental                                        Alto Esforço Menta
    - *Regra:* Em formulários e configurações, defina como padrão a opção que atende a 90% dos usuários e que garante a maior segurança e preservação de dados.
    - *Exemplo de Código Semântico:*
      ```html
-     <!-- Correto: Default seguro e transparente -->
+     <!-- Correto: Default seguro e transparente, sem dado pessoal nem custo -->
      <div class="setting-option">
-       <input type="checkbox" id="backup-auto" name="backup-auto" checked />
-       <label for="backup-auto">Ativar backup em nuvem diário (Recomendado)</label>
-       <span class="helper">Garante que seus arquivos fiquem protegidos contra perda.</span>
+       <input type="checkbox" id="tema-sistema" name="tema-sistema" checked />
+       <label for="tema-sistema">Seguir o tema claro/escuro do sistema (Recomendado)</label>
+       <span class="helper">Pode ser alterado a qualquer momento em Aparência.</span>
      </div>
      ```
+   - *Limite:* default ligado só vale para configurações sem tratamento de dado pessoal nem custo. Consentimento (LGPD, marketing, compartilhamento de dados) nunca vem pré-marcado: caixa pré-marcada é dark pattern (`guia-product-design-ciclo-completo.md` §13.0.1).
 2. **Tornar a Ação Incidental (Making it Incidental):**
    - *Conceito:* A ação-alvo ocorre como subproduto de uma tarefa que o usuário já está executando voluntariamente.
    - *Exemplo em Finanças:* "Poupança por Arredondamento": ao pagar um café de R$ 7,40, o sistema debita R$ 8,00 e transfere R$ 0,60 automaticamente para a reserva de emergência. O ato de poupar torna-se imperceptível e incidental.
@@ -545,7 +546,9 @@ Cenário: Ativação bem-sucedida de chave SSH via fluxo rápido
 
 #### 7.3. Lei de Miller & Chunking Cognitivo
 
-> *A memória de trabalho de um ser humano médio é capaz de reter apenas $7 \pm 2$ blocos (chunks) de informação por vez.*
+> *A memória de trabalho retém cerca de 3 a 5 blocos (chunks) significativos por vez; o "$7 \pm 2$" de Miller (1956) é histórico e não deve justificar limites de projeto.*
+>
+> Fontes: Cowan, N. *The Magical Mystery Four* (2010), https://pmc.ncbi.nlm.nih.gov/articles/PMC2864034/; Laws of UX, https://lawsofux.com/millers-law/ (acessos em 2026-12-07).
 
 - **Regra Prática:** Nunca apresente sequências contínuas de dígitos ou informações densas. Divida números de cartão de crédito em blocos de 4 dígitos, CPFs em `3-3-3-2` e cadastros longos em etapas nomeadas (Steppers).
 
@@ -861,7 +864,7 @@ $$
 
 - **Reach (Alcance):** Quantos usuários serão afetados por sprint?
 - **Impact (Impacto):** Efeito no comportamento ($3$ = maciço, $2$ = alto, $1$ = médio, $0.5$ = baixo).
-- **Confidence (Confiança):** Grau de certeza baseado em dados reais ($100\%$ = teste A/B conclusivo, $80\%$ = pesquisa qualitativa, $50\%$ = intuição/achismo).
+- **Confidence (Confiança):** Grau de certeza baseado em dados reais ($100\%$ = alta, ex. teste A/B conclusivo; $80\%$ = média, ex. pesquisa qualitativa; $50\%$ = baixa, ex. intuição). Detalhes e exemplo numérico em [`guia-product-design-ciclo-completo.md` §6.2](./guia-product-design-ciclo-completo.md#62-rice).
 - **Effort (Esforço):** Semanas de trabalho de engenharia e design.
 
 ---
@@ -877,7 +880,7 @@ Antes de promover qualquer tela ou fluxo para homologação e produção, o Tech
 - [ ] **5. Cumprimento das Leis de UX:**
   - [ ] Lei de Hick: No máximo 3 a 5 opções primárias visíveis sem revelação progressiva.
   - [ ] Lei de Fitts: Alvos de toque $\ge 48\times 48\text{ px}$ com foco ergonômico na *thumb zone*.
-  - [ ] Lei de Miller: Dados longos agrupados em *chunks* digeríveis (máximo $7 \pm 2$).
+  - [ ] Lei de Miller: Dados longos agrupados em *chunks* digeríveis (até ~4 por grupo).
   - [ ] Lei de Jakob: Ícones e posições respeitam as convenções globais da indústria.
 - [ ] **6. Inexistência de Dark Patterns:** Ausência total de Roach Motel, Confirmshaming, Sneak into Basket, contadores falsos de escassez ou armadilhas de cancelamento.
 - [ ] **7. Paridade de Cancelamento:** Cancelar ou reverter a assinatura exige o mesmo número de etapas do que a adesão inicial.

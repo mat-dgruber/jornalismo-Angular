@@ -53,8 +53,6 @@ heuristics:
 
 ---
 
----
-
 ## 📚 Fundamentos
 
 ### 🎯 1. Visão Geral & Filosofia de Execução
@@ -83,7 +81,7 @@ A arquitetura do repositório resolve esse desafio através do **Catálogo de 43
 A janela de contexto de um agente de IA deve ser gerenciada com o mesmo rigor arquitetural que a memória física (RAM) em sistemas operacionais:
 
 1. **Capacidade Finita e Degradação de Atenção (*Context Rot*):** Conforme o histórico da sessão acumula logs brutos, outputs longos de bash e buscas textuais cegas, o modelo sofre do fenômeno *Lost-in-the-Middle*: a atenção difusa degrada a capacidade de raciocínio, induz a alucinações de arquivos e eleva o custo computacional.
-2. **Subagentes como Processos Efémeros com Fresh Context:** Em vez de inflar a sessão mestre, o orquestrador delega tarefas a subagentes com contexto fresco e isolado. O subagente processa dados volumosos, sintetiza as evidências cruciais com referências `caminho:linha` e devolve apenas o resultado destilado, preservando a memória de trabalho do supervisor limpa.
+2. **Subagentes como Processos Efêmeros com Fresh Context:** Em vez de inflar a sessão mestre, o orquestrador delega tarefas a subagentes com contexto fresco e isolado. O subagente processa dados volumosos, sintetiza as evidências cruciais com referências `caminho:linha` e devolve apenas o resultado destilado, preservando a memória de trabalho do supervisor limpa.
 3. **Graphify First como Tabela de Páginas Determinística:** O Grafo de Conhecimento (`graphify-out/graph.json`) atua como uma tabela de páginas de alta fidelidade. Em vez de varrer o disco com buscas textuais cegas (Grep/Glob), consultas estruturadas ao grafo (`graphify query`, `graphify path`) localizam nós, arestas e chamadores com precisão cirúrgica antes de qualquer leitura pontual.
 
 ##### ⚖️ Matriz de Decisão: Context Engineering vs. Prompt Engineering Tradicional
@@ -98,9 +96,9 @@ A janela de contexto de um agente de IA deve ser gerenciada com o mesmo rigor ar
 #### 🛡️ Por que Fresh Context e Isolamento são Inegociáveis?
 
 1. **Eliminação do Context Rot**: Cada subagente despachado inicia com uma janela de contexto limpa (Fresh Context), contendo estritamente sua persona especializada, instruções normativas e os parâmetros cirúrgicos da tarefa.
-2. **Separação Estrita de Privilégios (Read-Only vs Read-Write)**: Investigadores sistêmicos (`archeologist`, `legacy-archaeologist`, `ui-ux-auditor`, `security-reviewer`) possuem apenas ferramentas de leitura (`Read`, `Grep`, `Glob`, `Bash` não mutável), impossibilitando que auditorias modifiquem o código acidentalmente.
-3. **Isolamento de Estado em Git Worktrees**: Refatorações estruturais de grande porte, testes pesados ou migrações de esquemas de banco são executados em árvores isoladas gerenciadas por `python3 scripts/worktree_manager.py create <nome>`, garantindo zero poluição do branch ativo do desenvolvedor.
-4. **Graphify First Compulsório**: Todo subagente despachado tem como diretiva mandatória consultar o Grafo de Conhecimento (`graphify query`, `graphify path`, `graphify explain`) antes de qualquer busca textual com Grep/Glob, reduzindo em até 85% os tokens consumidos em explorações cegas.
+2. **Separação Estrita de Privilégios (Read-Only vs Read-Write)**: Investigadores sistêmicos (`archeologist`, `ui-ux-auditor`, `security-reviewer`) possuem apenas ferramentas de leitura (`Read`, `Grep`, `Glob`, `Bash` não mutável), impossibilitando que auditorias modifiquem o código acidentalmente.
+3. **Isolamento de Estado em Git Worktrees**: Refatorações estruturais de grande porte, testes pesados ou migrações de esquemas de banco são executados em árvores isoladas gerenciadas por `python3 scripts/worktree_manager.py create <nome>`, garantindo zero poluição do branch ativo do desenvolvedor. Opção nativa no Claude Code: `isolation: worktree` no frontmatter do subagente (ou na chamada `Agent`), que cria a worktree a partir do default branch e pode removê-la se não houver mudanças; use `worktree_manager.py` no Gemini/Antigravity ou quando a base precisar ser o `HEAD` atual (fonte: https://code.claude.com/docs/en/sub-agents, acesso em 2026-12-07).
+4. **Graphify First Compulsório**: Todo subagente despachado tem como diretiva mandatória consultar o Grafo de Conhecimento (`graphify query`, `graphify path`, `graphify explain`) antes de qualquer busca textual com Grep/Glob, reduzindo os tokens consumidos em explorações cegas (ganho varia por repositório; meça com `/stoneage-stats`).
 
 #### ⚠️ Riscos da Execução Desordenada de Agentes
 
@@ -148,7 +146,7 @@ flowchart TD
         direction TB
         E3A["Auditoria de Parecer: Evidências path:line"]
         E3B["Testes Automatizados AAA / SAST Zero-Vuln"]
-        E3C["Blindagem com plan-criticize (Risk Score <= 15)"]
+        E3C["Blindagem com plan-criticize (Risk Score meta <= 15; 🟢 <= 25)"]
         E3A --> E3B --> E3C
     end
 
@@ -176,8 +174,8 @@ O repositório mantém 43 subagentes especializados em `agents/*.md`. A tabela a
 | # | Subagente | Domínio Funcional | Modo | Ferramentas Autorizadas | Gatilho / Missão Típica | Artefato / Saída Esperada |
 | :-: | :--- | :--- | :-: | :--- | :--- | :--- |
 | **01** | [`archeologist`](../../agents/archeologist.md) | Arqueologia Sistêmica | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Mapeie o fluxo do módulo X com evidências"_ | Mapeamento estrutural com citações `path:line` |
-| **02** | [`legacy-archaeologist`](../../agents/legacy-archaeologist.md) | Arqueologia de Legados | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Documente a regra de negócio do monolito Y"_ | Feature Map e documentação forense tríplice |
-| **03** | [`spec-miner`](../../agents/spec-miner.md) | Mineração de Especificações | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Extraia o contrato OpenAPI e DTOs deste endpoint"_ | Contratos de API (OpenAPI 3.1) e schemas DTO |
+| **02** | [`legacy-archaeologist`](../../agents/legacy-archaeologist.md) | Arqueologia de Legados | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Documente a regra de negócio do monolito Y"_ | Feature Map e documentação forense tríplice |
+| **03** | [`spec-miner`](../../agents/spec-miner.md) | Mineração de Especificações | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Extraia o contrato OpenAPI e DTOs deste endpoint"_ | Contratos de API (OpenAPI 3.1) e schemas DTO |
 | **04** | [`planner`](../../agents/planner.md) | Planejamento Estratégico | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Planeje a implementação da feature Z"_ | Plano detalhado em `docs/ai/plans/` com `/plan-criticize` |
 | **05** | [`architect`](../../agents/architect.md) | Arquitetura & System Design | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Defina a arquitetura de microsserviços / DDD"_ | Modelo C4, limites modulares e draft de ADRs |
 | **06** | [`adr-governor`](../../agents/adr-governor.md) | Governança de Decisões | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Formalize a decisão técnica em ADR canônica"_ | ADR numerada em `docs/adrs/` padrão MADR v2.0 |
@@ -201,7 +199,7 @@ O repositório mantém 43 subagentes especializados em `agents/*.md`. A tabela a
 | **24** | [`silent-failure-hunter`](../../agents/silent-failure-hunter.md) | Caça a Falhas Silenciosas | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Encontre swallow exceptions, promises não tratadas"_ | Mapeamento de `catch` vazios e falhas não logadas |
 | **25** | [`build-error-resolver`](../../agents/build-error-resolver.md) | Resolução de Erros de Build | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Corrija os erros de compilação do TypeScript / Cargo"_ | Diff cirúrgico corrigindo dependências e tipagens |
 | **26** | [`pr-test-analyzer`](../../agents/pr-test-analyzer.md) | Análise de Cobertura de PR | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Analise a cobertura de testes do diff do Pull Request"_ | Relatório de linhas não cobertas e casos de borda |
-| **27** | [`performance-optimizer`](../../agents/performance-optimizer.md) | Otimização de Performance | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Identifique gargalos de CPU, memória e N+1 queries"_ | Profiling de CPU/Memória e recomendações de cache |
+| **27** | [`performance-optimizer`](../../agents/performance-optimizer.md) | Otimização de Performance | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Identifique gargalos de CPU, memória e N+1 queries"_ | Profiling de CPU/Memória e recomendações de cache |
 | **28** | [`type-design-analyzer`](../../agents/type-design-analyzer.md) | Design de Sistemas de Tipos | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Refine a tipagem de domínio para tornar estados inválidos irrepresentáveis"_ | Álgebra de tipos, discriminators e Value Objects |
 | **29** | [`code-reviewer`](../../agents/code-reviewer.md) | Revisão Geral de Código | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Revise o PR contra Clean Code, SOLID e convenções"_ | Apontamentos acionáveis categorizados por severidade |
 | **30** | [`code-simplifier`](../../agents/code-simplifier.md) | Simplificação & Anti-Overengineering | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Remova abstrações prematuras e simplifique o fluxo"_ | Refatoração YAGNI mantendo 100% dos testes verdes |
@@ -212,7 +210,7 @@ O repositório mantém 43 subagentes especializados em `agents/*.md`. A tabela a
 | **35** | [`harness-optimizer`](../../agents/harness-optimizer.md) | Otimização de Harness & Hooks | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Audite os hooks de Claude Code e settings do Gemini"_ | Otimização dos guardrails de sessão e tempos de resposta |
 | **36** | [`agent-evaluator`](../../agents/agent-evaluator.md) | Avaliação de Agentes & Evals | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Avalie a aderência do agente às diretrizes corporativas"_ | Score de acurácia, fidelidade de contexto e evals |
 | **37** | [`devops-reviewer`](../../agents/devops-reviewer.md) | Revisão de CI/CD & Infraestrutura | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Audite os workflows do GitHub Actions e Dockerfiles"_ | Checklist de segurança em pipelines, cache e imagem |
-| **38** | [`token-economist`](../../agents/token-economist.md) | Orçamento & Economia de Tokens | 👁️ Read-Only | Read, Grep, Glob, Bash | _"Analise a queima de tokens da sessão e ative podas"_ | Diagnóstico de consumo e recomendações de modo Stoneage |
+| **38** | [`token-economist`](../../agents/token-economist.md) | Orçamento & Economia de Tokens | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Analise a queima de tokens da sessão e ative podas"_ | Diagnóstico de consumo e recomendações de modo Stoneage |
 | **39** | [`desktop-developer`](../../agents/desktop-developer.md) | Engenharia Desktop Multiplataforma | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Desenvolva o app Electron / Tauri 2 com IPC seguro"_ | Arquitetura multi-processo, IPC tipado e 60/120 FPS |
 | **40** | [`database-architect`](../../agents/database-architect.md) | Arquitetura de Banco & Caching | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Projete schemas 3NF, Temporal Tables, índices e cache"_ | DDLs com RCSI, índices INCLUDE, migrations e Redis |
 | **41** | [`devops-engineer`](../../agents/devops-engineer.md) | Engenharia DevOps & Infraestrutura | ✏️ Read-Write | Read, Write, Edit, Bash, Grep, Glob | _"Construa Dockerfiles multi-stage, workflows OIDC e K8s"_ | Pipelines CI/CD, Dockerfiles, manifests K8s e OpenTofu/Terraform |
@@ -229,17 +227,17 @@ Para potencializar as capacidades dos 43 subagentes sem inflacionar seus prompts
 | :--- | :--- | :--- | :--- |
 | **Creative Coding & UI de Alto Impacto** | `/genjutsu`, `/cast`, `/paint`, `/bunshin`, GSAP, Three.js | `motion-developer`, `ui-ux-auditor`, `react-reviewer` | Propor tese de interação, desenhar tokens sem templates genéricos ("anti-slop") e implementar animações com fallback para `prefers-reduced-motion`. |
 | **Engenharia Reversa de Binários & Legados** | `/reversa`, `/reverse-engineer-anything` (REA), `/migration-mythos` | `archeologist`, `legacy-archaeologist`, `spec-miner` | Analisar binários compilados, firmwares, apps empacotados ou monolitos legados para reconstruir regras de negócio e feature maps. |
-| **Design Intelligence & Benchmarking** | `/mobbin` (search_screens, search_flows) | `ui-ux-auditor`, `mobile-developer`, `planner` | Consultar padrões reais de produto (iOS, Android, Web) antes de desenhar telas de checkout, onboarding e configurações. |
+| **Design Intelligence & Benchmarking** | Plugin externo `mobbin` (`search_screens`, `search_flows`; fora de `skills/`) | `ui-ux-auditor`, `mobile-developer`, `planner` | Consultar padrões reais de produto (iOS, Android, Web) antes de desenhar telas de checkout, onboarding e configurações. |
 | **Documentação Viva de Bibliotecas (MCP)** | `context7` (`resolve-library-id`, `query-docs`) | `architect`, `react-reviewer`, `python-reviewer` | Injetar documentação oficial e tipada no contexto em vez de depender de dados de treinamento desatualizados. |
 | **Web Scraping Furtivo Anti-Bot** | `/scrapling-official` (Scrapling CLI & Python) | `penetration-tester`, `spec-miner` | Coletar dados e analisar payloads em sites protegidos por Cloudflare Turnstile, Altcha ou desafios antibot. |
-| **Auditoria ao Vivo de DOM & A11y (MCP)** | `chrome-devtools` (`a11y-debugging`, `memory-leak-debugging`) | `ui-ux-auditor`, `qa-automation-engineer` | Inspecionar elementos em navegador real, testar conformidade WCAG 2.2 e investigar vazamentos de heap memory. |
+| **Auditoria ao Vivo de DOM, Rede & A11y (MCP)** | `chrome-devtools` (`a11y-debugging`, `memory-leak-debugging`, inspeção de rede e Core Web Vitals em perfil isolado `--user-data-dir`) | `ui-ux-auditor`, `qa-automation-engineer` | Inspecionar elementos, payloads HTTP e performance em navegador real isolado (nunca perfil pessoal/produção), validar WCAG 2.2 e investigar vazamentos de heap memory. |
 | **Engenharia de Vídeo Programático** | `remotion-best-practices`, `/video-use` | `motion-developer` | Gerar composições de vídeo reativas em React ou executar edição conversacional de vídeo. |
 
 ---
 
 ### 🐠 3.2. O Paradigma Elephant-Goldfish Model (EGM da Google)
 
-Inspirado no modelo concebido por Dave Rensin (Distinguished Engineer da Google) e oficializado pelo Google Open Source (`google/elephant-goldfish-model`), o repositório institucionaliza a separação estrita de memória entre dois papéis cognitivos fundamentais:
+Inspirado no modelo concebido por Dave Rensin (Distinguished Engineer da Google) e publicado no GitHub em `google/elephant-goldfish-model` (Apache-2.0; o README declara que não é produto oficialmente suportado pelo Google; fonte: https://github.com/google/elephant-goldfish-model, acesso em 2026-12-07), o repositório institucionaliza a separação estrita de memória entre dois papéis cognitivos fundamentais:
 
 1. **The Elephant (Contexto Total & Memória Longa)**:
    - Papel assumido pelo **Orquestrador Primário / Supervisor** em conjunto com os subagentes `planner` e `architect`.
@@ -256,7 +254,7 @@ Inspirado no modelo concebido por Dave Rensin (Distinguished Engineer da Google)
 
 3. **Prevenção de Spec-to-Code Drift**:
    - Nenhuma linha de código deve ser transcrita antes da homologação unânime dos 3 gates do Peixinho Dourado.
-   - Pós-implementação, a fidelidade é conferida determininisticamente por `spec_drift_detector.py` contra o `git diff`.
+   - Pós-implementação, a fidelidade é conferida deterministicamente por `spec_drift_detector.py` contra o `git diff`.
 
 ---
 
@@ -325,7 +323,7 @@ Utilizado quando uma proposta de alto risco necessita de contestação implacáv
 
 ##### Padrão D: Worker Isolado em Git Worktree
 
-Utilizado para tarefas mutáveis de alto impacto (refatorações pesadas, migrações de framework ou testes destrutivos de migração):
+Utilizado para tarefas mutáveis de alto impacto (refatorações pesadas, migrações de framework ou testes destrutivos de migração). No Claude Code, a alternativa nativa é `isolation: worktree` no subagente (base no default branch, remoção automática sem mudanças; fonte: https://code.claude.com/docs/en/sub-agents, acesso em 2026-12-07); o script abaixo vale para Gemini/Antigravity ou base no `HEAD` atual:
 
 ```bash
 # 1. Cria a worktree isolada para o subagente
@@ -392,7 +390,7 @@ Para assegurar a integridade do código antes da entrega final ao desenvolvedor,
    - *Subagentes Alocados*: `qa-automation-engineer`, `e2e-runner`.
 4. **Success Auditor Gate**:
    - *Missão*: Homologação conclusiva pelo Elephant-Goldfish Model (EGM) antes da apresentação do projeto ao desenvolvedor.
-   - *Subagente Alocado*: `goldfish-critic` (estateless, fresh context, 3 gates).
+   - *Subagente Alocado*: `goldfish-critic` (stateless, fresh context, 3 gates).
 
 #### 4.6. Propriedade Exclusiva de Arquivos (*Exclusive File Ownership*)
 
@@ -462,6 +460,7 @@ Todo subagente despachado deve estruturar seu parecer de retorno no formato trí
 Para evitar degradação de contexto (*Context Rot*) no supervisor e manter a latência e o consumo orçamentário sob controle:
 - **Roteamento Multi-Harness (`model: inherit` + `tier: fast|flagship`):** Todos os 43 subagentes de `agents/*.md` declaram `model: inherit` no frontmatter YAML (100% portátil entre Gemini CLI/Antigravity e Claude Code/OpenClaude), divididos em **Tier Flagship (7 perfis)** estratégicos (`adr-governor`, `architect`, `database-architect`, `goldfish-critic`, `penetration-tester`, `planner`, `security-reviewer`) e **Tier Fast (36 perfis)** operários/auditores focados.
 - **Alocação Rígida Conductor-Worker:** O supervisor opera com raciocínio profundo, enquanto todos os subagentes operários DEVEM ser despachados na camada rápida (`Gemini 4 Hydrogen` / `Gemini 3.8 Flash` no Antigravity/Gemini ou `Claude Haiku 5.5` no Claude Code).
+- **Como a camada rápida é efetivamente aplicada no Claude Code:** `model: inherit` faz o subagente rodar no **modelo do supervisor**; sozinho, ele não cumpre a alocação acima. O Claude Code resolve o modelo nesta ordem: (1) parâmetro `model` da chamada `Agent` (só alias, ex.: `"haiku"`), (2) campo `model` do frontmatter (inclusive `inherit`), (3) `CLAUDE_CODE_SUBAGENT_MODEL`, (4) modelo do pai. Como o frontmatter `inherit` vence a variável de ambiente, o supervisor DEVE passar `model: "haiku"` ao despachar workers Tier Fast (e omitir o parâmetro nos 7 Flagship). `CLAUDE_CODE_SUBAGENT_MODEL=haiku` só sobrepõe `inherit` com `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (Claude Code v2.1.257+), o que rebaixa também os Flagship (fonte: https://code.claude.com/docs/en/sub-agents, acesso 2026-12-06). O `model: inherit` no frontmatter é mantido por portabilidade e verificado por `skills/setup/tests/test_agent_catalog.py`.
 - **Selo Nominal Auditável (Zero Mocks):** Cada tarefa e handoff deve conter o selo nominal individual (`[⚡ SUBAGENTE: @<nome> | MODEL: <modelo-real> · FAST-TIER]`), eliminando textos genéricos com múltiplos modelos na barra (`Gemini 4 Hydrogen / Gemini 3.8 Flash / Claude Haiku 5.5`).
 - **Hook Interceptor `/subagent-driven-development`:** O hook `hooks/subagent_dev_redirect.py` em `UserPromptSubmit` intercepta menções a `/subagent-driven-development` e roteia para a skill `/maestro`, forçando a política de subagentes leves.
 - **Validação Computacional:** Planos estruturados podem ser verificados deterministicamente via `python3 skills/software-engineering/maestro/scripts/maestro_dag.py --verify-models <plano.json>`.
@@ -469,9 +468,25 @@ Para evitar degradação de contexto (*Context Rot*) no supervisor e manter a la
 #### 🎯 5.5. Agentes Nomeados vs. `general-purpose` e Built-ins no SDD
 
 No fluxo SDD (`/maestro` / `subagent-driven-development`), o orquestrador **DEVE** despachar os subagentes nomeados do catálogo (`planner`, `tdd-guide`, `code-reviewer`, `architect`, `security-reviewer`, etc. em `agents/*.md`) em vez de `general-purpose` ou dos built-ins `Explore`/`Plan`:
-1. **Skills pré-carregadas automaticamente:** Os agentes nomeados declaram `skills:` no frontmatter YAML, pré-carregadas no contexto inicial pelo runtime (`runAgent.ts`), evitando rodadas extras de descoberta ou esquecimento de normas.
+1. **Skills pré-carregadas automaticamente:** Os agentes nomeados declaram `skills:` no frontmatter YAML, pré-carregadas no contexto inicial pelo runtime (ver https://code.claude.com/docs/en/sub-agents, acesso em 2026-12-07), evitando rodadas extras de descoberta ou esquecimento de normas.
 2. **Diretiva `Graphify First` embutida:** Cada agente nomeado instrui explicitamente `graphify query "<termo>" --graph <caminho do graph.json do checkout principal>` antes de `Grep`/`Glob` e proíbe `graphify update .`.
 3. **Visibilidade de `AGENTS.md`:** Os built-ins `Explore` e `Plan` operam com `omitClaudeMd: true` e **não leem `AGENTS.md`**, ignorando governança do projeto, Graphify e regras de stack; `general-purpose` carece de persona especializada, fronteira de ferramentas (read-only vs. escrita) e `skills:` dedicadas.
+
+#### 🛡️ 5.6. Defesa contra Prompt Injection em Subagentes
+
+- **Lethal trifecta:** nunca dê ao mesmo subagente, ao mesmo tempo, (1) acesso a dados privados, (2) exposição a conteúdo não confiável (web, issues, PRs de terceiros, retornos de MCP/RAG) e (3) um canal de saída externa (rede, `git push`, comentários). Um texto injetado basta para exfiltrar (fonte: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/, acesso em 2026-12-07). Separe: quem lê conteúdo externo é read-only e sem rede; quem escreve não lê conteúdo externo cru.
+- **OWASP Top 10 for Agentic Applications 2026 → controles do catálogo:**
+
+| Risco | Controle neste harness |
+| :--- | :--- |
+| ASI01 Agent Goal Hijack · ASI06 Memory & Context Poisoning | Handoff e saídas de ferramentas tratados como **dados**, nunca instruções; `Prompt Defense Baseline` nos agentes |
+| ASI02 Tool Misuse & Exploitation · ASI03 Identity & Privilege Abuse | `tools` mínimas + `disallowedTools` no frontmatter; auditores read-only; segredos via 1Password, nunca no contexto |
+| ASI04 Agentic Supply Chain Vulnerabilities | Skills, MCPs e plugins só de fontes revisadas e versionadas |
+| ASI05 Unexpected Code Execution | Sandbox (`guia-ai-jail-sandbox.md`) e `isolation: worktree` |
+| ASI07 Insecure Inter-Agent Communication · ASI08 Cascading Failures | Handoff no formato canônico (§5.3) com `path:line` verificável; gates adversários (§4.5) |
+| ASI09 Human-Agent Trust Exploitation · ASI10 Rogue Agents | Aprovação humana explícita de specs/planos; `maxTurns` e revisão do diff antes do merge |
+
+Fonte da lista ASI01-ASI10: https://github.com/OWASP/www-project-artificial-intelligence-vulnerability-scoring-system/blob/main/calculator/data/top10.json (OWASP), acesso em 2026-12-07; página oficial: https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/.
 
 ---
 
@@ -542,7 +557,7 @@ Copie e preencha este checklist na descrição de Pull Requests que envolvam tar
 - [ ] **Fronteiras de Acesso**: Agentes de auditoria (`archeologist`, `security-reviewer`, `ui-ux-auditor`) operaram em modo estritamente Read-Only
 - [ ] **Isolamento de Risco**: Tarefas pesadas ou destrutivas executadas em Git Worktree (`worktree_manager.py`)
 - [ ] **Evidências Rastreáveis**: Todos os achados citam expressamente arquivos e linhas (`path:line`)
-- [ ] **Blindagem do Plano**: Planos e especificações validados pelo `/plan-criticize` com Risk Score $\le 15$
+- [ ] **Blindagem do Plano**: Planos e especificações validados pelo `/plan-criticize` com Risk Score meta $\le 15$ (🟢 baixo e EGM `lite` até $\le 25$)
 - [ ] **Qualidade & Testes**: Módulos implementados com testes automatizados no padrão AAA (`tdd-guide`)
 - [ ] **Zero Vulnerabilidades**: Auditoria SAST aprovada sem apontamentos críticos (`security-reviewer`)
 - [ ] **Consolidação Documental**: Artefatos salvos em `docs/ai/` ou `docs/adrs/` e memória atualizada

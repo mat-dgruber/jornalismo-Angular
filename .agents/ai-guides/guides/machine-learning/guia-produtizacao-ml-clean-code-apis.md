@@ -35,10 +35,10 @@ heuristics:
     verify: "grep -q 'Checklist Canônico de Machine Learning Engineering' .agents/rules/machine-learning.md && ! grep -q '^\\(paths\\|globs\\): \\[' .agents/rules/machine-learning.md"
 
   - id: MLE-02
-    title: Proibição estrita de serialização insegura pickle em favor de Safetensors ou Joblib autenticado
+    title: Proibição estrita de serialização insegura pickle em favor de Safetensors, ONNX ou skops
     when: |
       sh "$AI_GUIDES_RUNTIME/templates/detect_stack.sh" python && git grep -q --untracked -E "pickle\.loads?\(" -- '*.py' ':(exclude,glob)**/test*/**' ':(exclude,glob)**/__tests__/**' ':!.agents' ':!docs'
-    do: "agent: Substitua o uso de pickle.load/pickle.loads por safetensors.torch.load_file ou joblib com verificação de hash SHA-256 para prevenir execução remota de código (RCE)."
+    do: "agent: Substitua o uso de pickle.load/pickle.loads por safetensors (tensores), ONNX ou skops (scikit-learn) para prevenir execução remota de código (RCE). joblib/pickle só para artefatos produzidos internamente, com assinatura Sigstore verificada antes do load; nunca de fonte externa."
     verify: |
       ! sh "$AI_GUIDES_RUNTIME/templates/detect_stack.sh" python || ! git grep -q --untracked -E "pickle\.loads?\(" -- '*.py' ':(exclude,glob)**/test*/**' ':(exclude,glob)**/__tests__/**' ':!.agents' ':!docs'
 
@@ -323,9 +323,10 @@ Quando múltiplos serviços consomem o mesmo modelo ou pipeline de pré-processa
    - Compile wheels (`python -m build`) e publique em repositório interno (Nexus, Artifact Registry, AWS CodeArtifact).
    - O serviço de inferência importa a biblioteca como dependência de runtime:
      ```toml
-     [project.dependencies]
-     "minha-empresa-ml-credit" = ">=1.4.0,<2.0.0"
+     [project]
+     dependencies = ["minha-empresa-ml-credit>=1.4.0,<2.0.0"]
      ```
+     (`dependencies` é array de strings PEP 508: https://packaging.python.org/en/latest/specifications/pyproject-toml/, acesso em 2026-12-07)
 
 ---
 
@@ -339,4 +340,4 @@ Antes de submeter código de ML para o branch principal ou homologar deploy de i
 - [ ] **Contrato Tipado Pydantic:** Todos os payloads de entrada e saída possuem validação estrita com limites (`Field(ge=..., le=...)`).
 - [ ] **Behavioral Testing Verde:** Testes de Invariância (INV) e Direcionais (DIR) executados e aprovados via Pytest.
 - [ ] **Probes `/healthz` e `/readyz`:** O serviço responde `503` no `/readyz` até que os pesos estejam integralmente carregados na memória RAM/VRAM.
-- [ ] **Zero Pickles Inseguros:** Pesos serializados em formatos seguros (`safetensors`, `onnx` ou `joblib` com assinatura SHA-256).
+- [ ] **Zero Pickles Inseguros:** Pesos serializados em `safetensors` (tensores), ONNX ou `skops` (scikit-learn); `joblib`/pickle só para artefatos internos com assinatura Sigstore verificada antes do load, nunca de fonte externa.

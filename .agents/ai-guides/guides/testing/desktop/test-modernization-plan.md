@@ -1,7 +1,8 @@
 # 🔄 Plano de Modernização de Testes Desktop
 
 > **Fonte Normativa:** `guides/testing/desktop/test-modernization-plan.md`
-> **Objetivo:** Roteiro prático para modernizar aplicações desktop legadas sem testes ou presas a ferramentas obsoletas (Spectron, WebdriverIO legado).
+> **Objetivo:** Roteiro prático para modernizar aplicações desktop legadas sem testes ou presas a ferramentas obsoletas (ex.: Spectron, descontinuado em 2022-02-01 — https://github.com/electron-userland/spectron, acesso em 2026-12-07).
+> **Não é obsoleto:** WebdriverIO com `@wdio/tauri-service` é a rota recomendada pelo Tauri 2 para E2E (Windows, Linux e macOS) e `@wdio/electron-service` é alternativa válida ao `_electron` do Playwright (https://v2.tauri.app/develop/tests/webdriver/ e https://webdriver.io/docs/desktop-testing/electron, acesso em 2026-12-07).
 
 ---
 
@@ -30,12 +31,12 @@ graph TD
 
 ### Fase 1: Isolamento de Contratos IPC e Testes Unitários Rápidos
 - **Ação:** Extraia todos os handlers de `ipcMain.handle` em funções puras testáveis que recebem dependências injetadas (repositórios, stores locais).
-- **Meta:** Implementar testes unitários com **Vitest** rodando em microssegundos para 100% dos canais IPC críticos.
+- **Meta:** Implementar testes unitários com **Vitest** rodando em milissegundos para 100% dos canais IPC críticos.
 - **Resultado:** Validação imediata de regras de validação de payload sem precisar abrir uma única janela.
 
 ### Fase 2: Testes de Renderer Desacoplados
 - **Ação:** Isole a interface de usuário (React, Vue, Svelte) de chamadas diretas de Electron. Toda interação com o sistema deve ocorrer através de `window.desktopAPI`.
-- **Meta:** Instalar `@testing-library/react` com `vitest-environment-jsdom`.
+- **Meta:** Instalar `@testing-library/react` e `jsdom` (ou `happy-dom`) e definir `test.environment = 'jsdom'` no `vitest.config.ts` (https://vitest.dev/guide/environment.html, acesso em 2026-12-07); para fidelidade real, considere o Vitest Browser Mode.
 - **Resultado:** Testes de formulários, botões, estados de carregamento (Skeleton/Error) e navegação por teclado executando na esteira padrão de frontend.
 
 ### Fase 3: Migração E2E para Playwright Electron

@@ -24,7 +24,7 @@ def resolver_raiz():  # raiz do git (ou cwd)
     return raiz or os.getcwd()
 
 
-def resolver_diretorio_adrs():  # docs/adr legado prevalece, senão docs/adrs (padrão desde a v2.7.4)
+def resolver_diretorio_adrs():  # docs/adr legado prevalece, senão docs/adrs (padrão desde a v2.2.0 do guia de ADRs)
     raiz = resolver_raiz()
     legado = os.path.join(raiz, "docs", "adr")
     return legado if os.path.isdir(legado) else os.path.join(raiz, "docs", "adrs")

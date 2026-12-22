@@ -44,5 +44,6 @@ Utilize este checklist em sabatinas arquiteturais, sessões de design review e a
 - [ ] Operações lentas foram descarregadas para workers assíncronos desacoplados por filas ou event streams?
 - [ ] Mensagens venenosas são isoladas em Dead Letter Queues (DLQ) com alertas automáticos para o time de plantão?
 - [ ] O sistema implementa os 3 pilares da observabilidade (Logs estruturados, Métricas RED/USE e Distributed Tracing OpenTelemetry)?
+- [ ] Motores concorrentes ou distribuídos (filas, retries, locks, outbox, consenso) contam com simulação determinística (DST com clock/seed controlados) — dispensada em CRUDs simples?
 
 ---

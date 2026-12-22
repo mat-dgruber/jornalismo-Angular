@@ -35,5 +35,5 @@ Regra sob demanda (`model_decision`): aplique este checklist antes de comitar, p
 - [ ] **Aceleração Homologada:** Modelos densos utilizam ONNX Runtime ou TensorRT; aplicações LLM utilizam vLLM com quantização.
 
 ### 5. Segurança & Privacy by Design
-- [ ] **Zero Pickles Inseguros:** Carregamento de pesos utiliza estritamente `safetensors` ou `joblib` autenticado.
+- [ ] **Zero Pickles Inseguros:** Pesos em `safetensors` (tensores), ONNX ou `skops` (scikit-learn); `joblib`/pickle só para artefatos internos com assinatura Sigstore verificada antes do load, nunca de fonte externa.
 - [ ] **Proteção OWASP ML:** Defesas ativas contra envenenamento de dados e injeção de prompt em modelos generativos.

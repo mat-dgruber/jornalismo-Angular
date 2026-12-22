@@ -52,8 +52,9 @@ def _safe_ts(entry: Any) -> float:
 
 _LOCK_BACKOFF_STEPS = (0.002, 0.005, 0.01)
 CANONICAL_TARGET_SKILL = "/maestro"
+# só o comando no início do prompt; antes casava "SDD" em qualquer frase e injetava diretiva espúria
 SDD_PATTERN = re.compile(
-    r"(?:^|\s)/?(?:subagent[-_]driven[-_]development|sdd)\b",
+    r"^\s*/(?:subagent[-_]driven[-_]development|sdd)\b",
     re.IGNORECASE,
 )
 
@@ -73,7 +74,8 @@ def _state_lock(path: Path, timeout_s: float = 2.0, stale_s: float = 5.0):
                 os.close(fd)
                 acquired = True
                 break
-            except FileExistsError:
+            except (FileExistsError, PermissionError):
+                # Windows: O_EXCL sobre arquivo em remoção por outro processo retorna PermissionError
                 try:
                     if time.time() - lock_path.stat().st_mtime > stale_s:
                         lock_path.unlink()
@@ -88,10 +90,14 @@ def _state_lock(path: Path, timeout_s: float = 2.0, stale_s: float = 5.0):
         yield
     finally:
         if acquired:
-            try:
-                lock_path.unlink()
-            except FileNotFoundError:
-                pass
+            for _ in range(len(_LOCK_BACKOFF_STEPS) + 1):
+                try:
+                    lock_path.unlink()
+                    break
+                except FileNotFoundError:
+                    break
+                except PermissionError:
+                    time.sleep(0.01)
 
 DEFAULT_SKILLS = [
     "answer-first",
@@ -674,12 +680,7 @@ def handle_prompt_submit(raw_stdin: str) -> int:
             f"   ↳ Exemplo Real: '{example_badge} (Task 2): ocr_engine.py'\n"
             f"▸ DIRETIVAS COMPULSÓRIAS: Fresh Context inegociável, Graphify First e Contrato Tríplice de Handoff com evidências 'caminho:linha'."
         )
-        sdd_payload = {
-            "redirected": True,
-            "target_skill": CANONICAL_TARGET_SKILL,
-            "fast_tier_model": active_model,
-            "badge_template": f"[⚡ SUBAGENTE: @<agente> | MODEL: {active_model} · FAST-TIER]",
-            "example_badge": example_badge,
+        sdd_payload = {  # só chaves do schema oficial de hooks
             "hookSpecificOutput": {
                 "hookEventName": "UserPromptSubmit",
                 "additionalContext": context_directive,

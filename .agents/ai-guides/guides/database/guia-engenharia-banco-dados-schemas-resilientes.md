@@ -1,8 +1,8 @@
 ---
 title: Guia Corporativo de Engenharia de Banco de Dados, Schemas Resilientes e Caching
 description: Diretriz normativa corporativa para modelagem relacional e NoSQL, integridade soberana no storage engine, concorrência não bloqueante (RCSI), migrações zero-downtime (Expand and Contract), temporal tables e caching in-memory de alta performance (Redis / Microsoft Garnet).
-version: 1.1.0
-date: 2026-11-05
+version: 1.2.1
+date: 2026-12-07
 author: Comitê Corporativo de Arquitetura & Engenharia de Software
 ---
 
@@ -18,6 +18,9 @@ LOG DE MANUTENÇÃO E ALTERAÇÕES DO DOCUMENTO
 |               |                                                            | Postgres, MySQL, Firestore e integração com roadmaps da indústria (roadmap.sh).       |
 | 2026-11-05    | Matheus Diniz                                              | v1.1.0 — DBENG-03 usa classes POSIX no when e exige ALGORITHM=INPLACE/INSTANT;        |
 |               |                                                            | DBENG-04 avalia defesa anti-stampede por repositório (não por linha). Bloco v2.        |
+
+| 2026-12-07    | Matheus Diniz                                              | v1.2.1 — Ressalva de MVCC e ACCESS EXCLUSIVE no REPACK (CONCURRENTLY) do PG 19; nota    |
+|               |                                                            | de PG 18+ para uuidv7() no AlloyDB (RISK-02 e NIT-03 da revisão do PR #41).           |
 
 =================================================================================
 -->
@@ -87,7 +90,7 @@ heuristics:
       sh "$AI_GUIDES_RUNTIME/templates/detect_stack.sh" backend && git grep -q -i -E 'redis\.(get|set)\(' -- ':!node_modules' ':!vendor' ':(exclude,glob)**/test*/**' ':(exclude,glob)**/*test*' ':!.agents' ':!docs' ':!*.md' 2>/dev/null && ! git grep -q -i -E 'single[-_]?flight|xfetch|redlock|mutex|[^[:alnum:]_]nx[^[:alnum:]_]' -- ':!node_modules' ':!vendor' ':(exclude,glob)**/test*/**' ':(exclude,glob)**/*test*' ':!.agents' ':!docs' ':!*.md' 2>/dev/null
     do: |
       agent: Conforme §8 deste guia, operações de cache de alto volume devem implementar defesas ativas contra Cache Stampede (Thundering Herd):
-      1. Utilize Distributed Mutex (Single-Flight Pattern via SET lock_key token NX EX 5) para que apenas uma requisição consulte o banco relacional e popule o cache no miss;
+      1. Utilize Distributed Mutex (Single-Flight Pattern via SET lock_key token NX PX 5000) para que apenas uma requisição consulte o banco relacional e popule o cache no miss;
       2. Ou aplique o algoritmo probabilístico XFetch para reaquecer chaves quentes em background antes da expiração física do TTL.
     verify: |
       ! git grep -q -i -E 'redis\.(get|set)\(' -- ':!node_modules' ':!vendor' ':(exclude,glob)**/test*/**' ':(exclude,glob)**/*test*' ':!.agents' ':!docs' ':!*.md' 2>/dev/null || git grep -q -i -E 'single[-_]?flight|xfetch|redlock|mutex|[^[:alnum:]_]nx[^[:alnum:]_]' -- ':!node_modules' ':!vendor' ':(exclude,glob)**/test*/**' ':(exclude,glob)**/*test*' ':!.agents' ':!docs' ':!*.md' 2>/dev/null
@@ -147,13 +150,23 @@ A escolha do identificador primário de uma entidade define a topologia física 
 | :--- | :--- | :--- | :--- |
 | **Tamanho Físico** | 8 bytes (Compacto) | 16 bytes (128 bits) | 16 bytes (128 bits) |
 | **Ordenação Física** | Monotônica sequencial estrita | Totalmente caótica / randômica | Monotônica temporal nos 48 bits iniciais |
-| **Impacto no Clustered B-Tree** | Mínimo: inserções sempre no final da página (Zero Page Splits) | **Catastrófico:** inserções no meio da árvore geram Page Splits contínuos e fragmentação > 90% | **Excelente:** inserções sequenciais no tempo preservam a localidade de referência do B-Tree |
+| **Impacto no Clustered B-Tree & WAL** | Mínimo: inserções sempre no final da página (Zero Page Splits) | **Catastrófico:** inserções no meio da árvore geram Page Splits contínuos, menor vazão de inserção e mais volume de WAL por linha que chaves ordenadas (meça no seu hardware/versão antes de citar números) | **Excelente:** inserções sequenciais no tempo preservam a localidade B-Tree e reduzem pressão de escrita em disco e WAL |
 | **Geração Distribuída** | Requer coordenação central no banco | Segura sem coordenação no cliente/serviço | Segura sem coordenação no cliente/serviço |
 | **Exposição de Volume de Negócio** | Expõe métricas de volume (enumeração simples) | Não expõe volume | Não expõe volume (apenas instante aproximado) |
-| **Recomendação Canônica** | **OLTP sequencial enxuto em monólitos ou tabelas filhas internas** | ❌ **Categoricamente banido em Clustered Indexes** | **Padrão mandatário para sistemas distribuídos, microsserviços e clientes** |
+| **Recomendação Canônica** | **OLTP sequencial enxuto em monólitos ou tabelas filhas internas** | ❌ **Categoricamente banido em Clustered Indexes / tabelas de alto volume** | **Padrão mandatário para sistemas distribuídos, multi-tenant e clientes** |
 
 ### 2.2 Implementação Recomendada de UUIDv7
-No SQL Server e em bancos relacionais modernos, garanta a geração de UUIDv7 utilizando bibliotecas que respeitem o padrão IETF (prefixo timestamp em milissegundos). No SQL Server, ao usar `UNIQUEIDENTIFIER` como chave primária clustered, priorize `UUIDv7` ou chave substituta sequencial (`NEWSEQUENTIALID()`).
+No SQL Server, ao usar `UNIQUEIDENTIFIER` como chave primária clustered, priorize `UUIDv7` (gerado na borda conforme RFC 9562) ou chave substituta sequencial (`NEWSEQUENTIALID()`). No **PostgreSQL 18+ / AlloyDB**, prefira a função nativa `uuidv7()` diretamente no DDL:
+
+```sql
+CREATE TABLE app.registros (
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    tenant_id UUID NOT NULL,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+> **Compatibilidade:** `uuidv7()` exige PostgreSQL 18+ (no AlloyDB, uma versão com motor PG 18+). Em PG 16/17, gere o UUIDv7 na aplicação ou use `gen_random_uuid()` (UUIDv4) apenas em tabelas de baixo volume.
 
 ---
 
@@ -170,7 +183,7 @@ Constraints `CHECK` custam quase zero em CPU e protegem o banco contra anomalias
 -- Exemplo T-SQL (SQL Server) de Modelagem Defensiva
 CREATE TABLE dbo.Pedidos (
     PedidoId BIGINT IDENTITY(1,1) NOT NULL,
-    PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), -- ou UUIDv7
+    PublicId UNIQUEIDENTIFIER NOT NULL, -- UUIDv7 gerado na borda (RFC 9562); NEWID() (UUIDv4) proibido em índices de alto volume
     ClienteId INT NOT NULL,
     ValorTotal DECIMAL(18,2) NOT NULL,
     Desconto DECIMAL(18,2) NOT NULL CONSTRAINT DF_Pedidos_Desconto DEFAULT (0.00),
@@ -215,6 +228,8 @@ WITH (ONLINE = ON);
 > [!IMPORTANT]
 > A cláusula **`INCLUDE`** armazena as colunas complementares apenas no nível folha do índice. Isso evita que o engine execute operações caras de **Key Lookup** no Clustered Index, atendendo 100% da consulta diretamente da memória do índice (*Covering Index*).
 
+No **PostgreSQL 18+**, o *skip scan* permite usar um B-Tree multicoluna mesmo sem predicado de igualdade na coluna líder; isso não revoga a ordem acima (Igualdade → Faixa), apenas reduz o custo quando a consulta foge dela. Confirme o plano com `EXPLAIN (ANALYZE, BUFFERS)` (https://www.postgresql.org/docs/release/18.0/, acesso em 2026-12-07).
+
 ### 4.3 Índices Filtrados (Partial Indexes)
 Reduza o tamanho de árvores B-Tree criando índices restritos apenas aos subconjuntos de linhas que participam de fluxos ativos:
 
@@ -247,7 +262,7 @@ ALTER DATABASE [SeuBancoCorporativo]
 SET READ_COMMITTED_SNAPSHOT ON
 WITH ROLLBACK IMMEDIATE;
 ```
-- **Como funciona:** Leituras não colocam locks nas páginas. Quando uma escrita atualiza uma linha, o estado anterior é gravado no *version store* dentro do **`tempdb`**. Leituras concorrentes lêem a versão estável da linha sem qualquer bloqueio mútuo.
+- **Como funciona:** Leituras não colocam locks nas páginas. Quando uma escrita atualiza uma linha, o estado anterior é gravado no *version store* dentro do **`tempdb`**. Leituras concorrentes leem a versão estável da linha sem qualquer bloqueio mútuo.
 - **Cuidados Obrigatórios com o `tempdb`:** Provisione o `tempdb` com múltiplos arquivos de dados de tamanho idêntico (1 arquivo por núcleo de CPU até 8) em armazenamento NVMe de altíssima velocidade para prevenir contenção de alocação de páginas (`PAGELATCH_UP`).
 
 ### 5.2 Concorrência Otimista com `RowVersion`
@@ -322,9 +337,10 @@ sequenceDiagram
 ```
 
 ### Regras Mandatórias de Zero-Downtime:
-1. **Adição de Colunas:** Sempre adicione colunas novas com valor default sem lock exclusivo: no SQL Server 2012+ e PostgreSQL 11+, `ALTER TABLE ADD Coluna INT NOT NULL CONSTRAINT DF_Nome DEFAULT (0)` é uma operação puramente de metadados (tempo instantâneo).
+1. **Adição de Colunas:** Sempre adicione colunas novas com valor default sem lock exclusivo: no SQL Server 2012+ Enterprise e no PostgreSQL 11+, `ALTER TABLE ADD Coluna INT NOT NULL CONSTRAINT DF_Nome DEFAULT (0)` é uma operação puramente de metadados (tempo instantâneo) quando o default é constante em runtime (no SQL Server, `NEWID()` força operação offline com lock Sch-M — https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql, acesso em 2026-12-07).
 2. **Backfill em Lotes:** Nunca execute `UPDATE Tabela SET ColunaNova = ColunaAntiga` em uma tabela de milhões de linhas de uma só vez (isso estoura o log de transações e derruba o banco). Divida a atualização em lotes controlados (`WHILE @@ROWCOUNT > 0 UPDATE TOP (5000)...`).
-3. **Criação de Índices Online:** Use obrigatoriamente a cláusula `WITH (ONLINE = ON)` no SQL Server para permitir operações DML concorrentes durante a indexação.
+3. **Criação de Índices Online:** SQL Server: `WITH (ONLINE = ON)` ("Online index create and rebuild" só existe na edição Enterprise; na Standard, agende janela de manutenção — https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022, acesso em 2026-12-07). PostgreSQL: `CREATE INDEX CONCURRENTLY` não roda dentro de bloco de transação, então execute-o em migration **não transacional** (Alembic/Flyway/Prisma envolvem migrations em transação por padrão), com `lock_timeout` curto (https://www.postgresql.org/docs/current/sql-createindex.html, acesso em 2026-12-07).
+4. **Timeouts de Lock (PostgreSQL):** um `ALTER TABLE` esperando `ACCESS EXCLUSIVE` enfileira todas as queries seguintes atrás dele. Inicie cada migration com `SET lock_timeout = '3s';` e `SET statement_timeout` acima da duração esperada, e reexecute com retry/backoff se o lock expirar (https://www.postgresql.org/docs/current/runtime-config-client.html, acesso em 2026-12-07).
 
 ---
 
@@ -363,7 +379,7 @@ async function getWithSingleFlight<T>(
 
   // 2. Tenta adquirir trava com tentativas limitadas e jitter
   for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const lockAcquired = await redis.set(lockKey, lockToken, "NX", "EX", 5);
+    const lockAcquired = await redis.set(lockKey, lockToken, "NX", "PX", 5000);
 
     if (lockAcquired) {
       try {
@@ -374,7 +390,7 @@ async function getWithSingleFlight<T>(
         // 3. Esta thread venceu a trava: busca do banco relacional
         const freshData = await fetchFromDb();
         // 4. Salva no cache com TTL acrescido de Jitter aleatório para evitar Cache Avalanche
-        const jitteredTtl = ttlSeconds + Math.floor(Math.random() * (ttlSeconds * 0.1));
+        const jitteredTtl = ttlSeconds + Math.floor(ttlSeconds * (0.10 + Math.random() * 0.05)); // +10% a +15%
         await redis.set(key, JSON.stringify(freshData), "EX", jitteredTtl);
         return freshData;
       } finally {
@@ -397,7 +413,7 @@ async function getWithSingleFlight<T>(
 > [!TIP]
 > **Liberação Segura de Distributed Lock via Script Lua (Anti-Lease Expiry Race):**
 > Em cenários de alta concorrência em produção, se a execução de `fetchFromDb()` ultrapassar a duração do lease (ex: 5 segundos sob pico de I/O no banco), o lock expirará e poderá ser concedido a outra requisição. Nesse caso, um `redis.del(lockKey)` incondicional no `finally` apagaria indevidamente o lock da outra requisição.
-> **Padrão Defensivo:** Armazene um token exclusivo (`const lockToken = crypto.randomUUID()`) como valor do lock (`SET lockKey lockToken NX EX 5`) e libere-o via script Lua atômico (`redis.eval`) que valida se o token ainda pertence à thread atual antes de deletar:
+> **Padrão Defensivo:** Armazene um token exclusivo (`const lockToken = crypto.randomUUID()`) como valor do lock (`SET lockKey lockToken NX PX 5000`) e libere-o via script Lua atômico (`redis.eval`) que valida se o token ainda pertence à thread atual antes de deletar:
 > ```lua
 > if redis.call("get", KEYS[1]) == ARGV[1] then
 >   return redis.call("del", KEYS[1])
@@ -416,8 +432,11 @@ Se a condição for verdadeira, a requisição voluntaria um recálculo assíncr
 - **Proibição de `KEYS *`:** O comando `KEYS` bloqueia todo o servidor até escanear todo o espaço de chaves. Em produção, use exclusivamente comandos baseados em cursor iterativo: **`SCAN`**, **`HSCAN`**, **`SSCAN`**, **`ZSCAN`**.
 - **Política de Eviction Mandatória:** Configure `maxmemory` e estabeleça `maxmemory-policy allkeys-lru` ou `allkeys-lfu` para evitar falhas de OOM (*Out of Memory*).
 
-### 8.3 Inovação com Microsoft Garnet
-Para stacks em .NET ou ambientes de altíssima concorrência com servidores multi-core, o **Microsoft Garnet** (pesquisa da Microsoft) oferece compatibilidade 100% com o protocolo RESP do Redis, executando em arquitetura **multi-threaded nativa** com tiering híbrido de memória RAM e SSD (FLASH), eliminando o gargalo de thread única do Redis tradicional.
+### 8.3 Seleção de Engine In-Memory (Licença) e Microsoft Garnet
+- **Redis 8+:** passou a oferecer AGPLv3 como opção adicional de licença; avalie com o Jurídico antes de oferecer o serviço a terceiros (https://redis.io/blog/agplv3/, acesso em 2026-12-07).
+- **Valkey (Linux Foundation):** licença BSD-3-Clause, alternativa permissiva compatível com o protocolo RESP (https://github.com/valkey-io/valkey, acesso em 2026-12-07).
+
+Para stacks em .NET ou ambientes de altíssima concorrência com servidores multi-core, o **Microsoft Garnet** (pesquisa da Microsoft) funciona com clientes Redis existentes via protocolo RESP (compatibilidade ampla, não total: valide os comandos usados contra a matriz oficial em https://microsoft.github.io/garnet/docs/commands/api-compatibility, acesso em 2026-12-07), executando em arquitetura **multi-threaded nativa** com tiering híbrido de memória RAM e SSD (FLASH), eliminando o gargalo de thread única do Redis tradicional.
 
 ---
 
@@ -425,9 +444,55 @@ Para stacks em .NET ou ambientes de altíssima concorrência com servidores mult
 
 Embora o SQL Server e o Redis representem o padrão primário da organização, as mesmas regras de integridade aplicam-se com adaptações idiomáticas:
 
-### 9.1 PostgreSQL
-- Utilize colunas **`JSONB`** para dados semi-estruturados, sempre associadas a constraints de validação ou índices GIN (`CREATE INDEX ... USING GIN (dados jsonb_path_ops);`).
-- Para buscas vetoriais com IA generativa, utilize a extensão oficial **`pgvector`** com índices HNSW para vizinhos mais próximos aproximados.
+### 9.1 PostgreSQL, AlloyDB, Multi-Tenancy RLS & Lakehouse
+
+#### Matriz de Seleção Cloud (OLTP vs HTAP vs Escala Global)
+| Engine | Perfil Ideal | Diferencial Arquitetural | Quando Evitar |
+| :--- | :--- | :--- | :--- |
+| **AlloyDB for PostgreSQL** | Cargas OLTP pesadas e mistas (HTAP) em nuvem | Compatibilidade PostgreSQL + **Columnar Engine** para aceleração analítica e acesso direto a tabelas Apache Iceberg (Preview, PostgreSQL 18+) | Workloads triviais de baixíssimo volume onde Cloud SQL atende com menor custo fixo |
+| **Cloud SQL (PostgreSQL)** | OLTP gerenciado moderado | Simplicidade operacional e menor custo base | Consultas analíticas concorrentes pesadas sobre dados vivos sem camada colunar |
+| **Cloud Spanner** | Escala horizontal global multi-região | Consistência externa forte (Paxos / TrueTime) | Cargas regionais típicas (custo de entrada e complexidade de schema desnecessários) |
+| **SQL Server** | ERPs e sistemas transacionais legados/corporativos | Temporal Tables, RCSI e integração legada | Novos serviços cloud-native padronizados em PostgreSQL/Lakehouse aberto |
+
+#### PostgreSQL 18: recursos a considerar
+- **I/O assíncrono:** controlado por `io_method` e observável na view `pg_aios`; meça scans sequenciais/bitmap e `VACUUM` antes e depois de alterar o padrão.
+- **Autenticação OAuth:** método `oauth` no `pg_hba.conf` (exige biblioteca validadora de tokens em `oauth_validator_libraries`) para integrar o banco ao IdP corporativo em vez de senhas estáticas.
+- Fonte: https://www.postgresql.org/docs/release/18.0/ (acesso em 2026-12-07).
+
+#### PostgreSQL 19 (lançado em 2026-11-19)
+- **`REPACK (CONCURRENTLY)`:** substitui `VACUUM FULL`/`CLUSTER` e reconstrói tabelas com leituras e escritas liberadas durante a cópia, mas **não é MVCC-safe**: transações iniciadas antes da troca podem enxergar a tabela vazia. Na troca final adquire `ACCESS EXCLUSIVE`, bloqueio curto porém real. Rode fora de `pg_dump` e de transações longas, dimensione `max_repack_replication_slots` para a reconstrução e agende em janela controlada.
+- **MD5 em fim de vida:** o servidor passa a emitir aviso após autenticação MD5 (depreciada desde o 18); migre todas as roles para `scram-sha-256`.
+- Fonte: https://www.postgresql.org/docs/19/release-19.html (acesso em 2026-12-07).
+
+#### Isolamento de Schema (`app` vs `public`)
+- **Proibido criar tabelas de domínio no schema `public`:** concentre entidades de negócio em um schema dedicado (ex.: `app`) via `search_path` e migrations explícitas, mantendo extensões globais (`pgcrypto`, `pgvector`) isoladas do domínio.
+
+#### Multi-Tenancy & Row-Level Security (RLS) Fail-Closed
+- Exija `tenant_id` em todas as entidades multi-tenant (com suporte a PK composta `(tenant_id, id)` para localidade/particionamento) e `ON DELETE RESTRICT` nas FKs críticas.
+- Separe a role da aplicação (proibido `BYPASSRLS`) da role de migrations/administração e ative `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`.
+- **Injeção segura sob Connection Pooling (PgBouncer transaction mode):** use estritamente `set_config(..., true)` (equivalente a `SET LOCAL` dentro de transação explícita, nunca `SET` de sessão) com *bind parameter* — **proibido** interpolar o `tenant_id` em string SQL (`SET LOCAL` não aceita `$1`, abrindo vetor de SQL injection) — e policy *fail-closed* com `NULLIF`:
+```sql
+ALTER TABLE app.documentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.documentos FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON app.documentos
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
+-- No início da transação (sempre parametrizado; nunca interpolar string):
+SELECT set_config('app.current_tenant_id', $1, true);
+```
+
+#### Transações Curtas & Consultas Append-Only
+- **Nunca mantenha transação aberta durante I/O externo (HTTP/APIs):** separe o fluxo em duas transações curtas (ver `guides/architecture/guia-ddd-pragmatico-unit-of-work-use-cases.md`): (1) ingestão crua idempotente protegida por constraint `UNIQUE`; (2) processamento de estado e despacho externo com timeout explícito, retry exponencial com jitter e recuperação de pendentes via outbox/reaper.
+- Em tabelas de histórico/eventos *append-only* sob alta concorrência, prefira `LATERAL JOIN` e *window functions* para derivar o estado atual sem contenção de locks de linha, combinando com cache/locks distribuídos (Redis/Garnet) para absorver picos.
+
+#### Trade-off de Armazenamento `JSONB` vs `JSON` & Busca Vetorial
+- Em **espaço em disco (storage size)**, `jsonb` pode ocupar menos ou mais que `json` dependendo do formato do documento (chaves repetidas vs payloads pequenos/planos); meça com amostras reais antes de decidir. Adote `jsonb` + índice GIN (`CREATE INDEX ... USING GIN (dados jsonb_path_ops);`) quando houver filtragem/consulta interna; avalie `json` (ou offload para Object Storage) para payloads brutos puramente de auditoria nunca filtrados por chave.
+- Para buscas vetoriais com IA generativa, utilize **`pgvector`** com índices HNSW.
+
+#### Camada Analítica Lakehouse (OLTP vs OLAP, Iceberg, BigLake & Federação AlloyDB)
+- Separe responsabilidades: **PostgreSQL/AlloyDB** para OLTP de baixa latência; **Data Warehouse (ex.: BigQuery)** para OLAP e agregações gerenciais.
+- **Lakehouse Aberto (Apache Iceberg em Object Storage + BigLake):** formato aberto com ACID, *time travel*, evolução de schema e particionamento oculto sem vendor lock-in, governado com controle fino por linha/coluna sem duplicação física.
+- **Iceberg format v3:** adiciona o tipo `variant` (semiestruturado, em vez de JSON em string), *deletion vectors* binários e *row lineage* (`_row_id`) útil para CDC incremental. Só adote `format-version = 3` quando **todos** os engines consumidores suportarem v3; o spec já descreve uma v4 (https://iceberg.apache.org/spec/, acesso em 2026-12-07).
+- **Acesso Direto AlloyDB + Apache Iceberg (Preview, AlloyDB para PostgreSQL 18+; não use em produção crítica até GA — https://cloud.google.com/alloydb/docs/release-notes, acesso em 2026-12-07):** permite cruzar dados operacionais vivos com tabelas históricas Iceberg em Object Storage em uma única query SQL, evitando pipelines extras de ETL apenas para enriquecer histórico com estado atual.
 
 ### 9.2 MySQL (InnoDB)
 - Toda tabela InnoDB é obrigatoriamente um Clustered Index baseado na Chave Primária. Se nenhuma PK for definida, o MySQL criará um identificador oculto de 6 bytes (`GEN_CLUST_INDEX`). Defina sempre chaves primárias explícitas.

@@ -41,7 +41,7 @@ graph TD
 
 ### As Camadas do Lakehouse para Machine Learning:
 1. **Camada Bronze (Raw):** Dados brutos ingeridos em formato imutável (`json`, `csv`, logs), preservando histórico e metadados originais de ingestão.
-2. **Camada Silver (Conformed):** Dados limpos, deduplicados, convertidos para formato colunar de alta performance (**Apache Parquet** / **Delta Lake**) com schemas explícitos.
+2. **Camada Silver (Conformed):** Dados limpos, deduplicados, convertidos para formato colunar de alta performance (**Apache Parquet** em tabelas **Apache Iceberg**, padrão corporativo do `guides/database/guia-engenharia-banco-dados-schemas-resilientes.md` §9.1; Delta Lake só onde a plataforma já for Delta-nativa) com schemas explícitos.
 3. **Camada Gold (Feature Store):** Features agregadas, normalizadas e prontas para consumo de modelos (ex.: médias móveis de transações por cliente, contadores de eventos), evitando que cada cientista de dados recalcule features do zero.
 
 ---
@@ -118,7 +118,7 @@ stages:
       - train.learning_rate
       - train.max_depth
     outs:
-      - models/model.safetensors
+      - models/model.skops
     metrics:
       - reports/metrics.json:
           cache: false
@@ -166,22 +166,24 @@ def execute_training(params: dict, X_train, y_train, X_val, y_val):
         # 5. Registro do Artefato
         mlflow.sklearn.log_model(
             sk_model=clf,
-            artifact_path="model",
+            name="model",  # artifact_path está depreciado
             signature=signature,
-            registered_model_name="modelo-concessao-credito"
+            registered_model_name="modelo-concessao-credito",
+            serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_SKOPS,  # sem pickle
         )
+        # Fonte: https://mlflow.org/docs/latest/api_reference/python_api/mlflow.sklearn.html (acesso em 2026-12-07)
 
         print(f"Treino concluído. Run ID: {run.info.run_id} | F1: {f1:.4f} | AUC: {auc:.4f}")
 ```
 
-### 4.2. Governança no Model Registry: O Ciclo de Estágios
-Modelos no MLflow Registry transitam por quatro estados normativos:
-1. `None` (Candidato recém-treinado, sem homologação).
-2. `Staging` (Em testes de carga, integração e auditoria de drift).
-3. `Production` (Ativo recebendo tráfego real de inferência).
-4. `Archived` (Versão anterior desativada, mantida para histórico e auditoria).
+### 4.2. Governança no Model Registry: Aliases e Tags
+Model Stages (`Staging`/`Production`/`Archived`) estão depreciados desde o MLflow 2.9.0 (https://mlflow.org/docs/latest/ml/model-registry/workflow/, acesso em 2026-12-07). Use aliases e tags:
+1. Candidato recém-treinado: versão nova, sem alias.
+2. Em homologação (carga, integração e drift): alias `@challenger` e tag `validation_status=pending`.
+3. Ativo em produção: alias `@champion` via `MlflowClient().set_registered_model_alias(name, "champion", version)` e tag `validation_status=approved`.
+4. Versão anterior: perde o alias e mantém tags para histórico e auditoria.
 
-> **Regra:** A promoção para `Production` requer aprovação documentada e validação de que as métricas superam o modelo em produção atual em pelo menos 1% sem regressão de latência.
+> **Regra:** A promoção para `@champion` requer aprovação documentada e validação de que as métricas superam o modelo em produção atual em pelo menos 1% sem regressão de latência.
 
 ---
 
@@ -196,16 +198,19 @@ FROM python:3.11-slim AS builder
 
 WORKDIR /build
 
-# Instalação do gerenciador uv para máxima velocidade
-RUN pip install --no-cache-dir uv
+# uv fixado por versão; instala respeitando o uv.lock e sem modo editável, para que o
+# venv copiado ao runtime não dependa de /build/src.
+# Fonte: https://docs.astral.sh/uv/guides/integration/docker/ (acesso em 2026-12-06)
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uvx /bin/
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=0 \
+    UV_LINK_MODE=copy
 
-COPY pyproject.toml README.md ./
-RUN uv venv /opt/venv && \
-    . /opt/venv/bin/activate && \
-    uv pip install --no-cache -r pyproject.toml
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project --no-editable
 
 COPY src/ ./src/
-RUN . /opt/venv/bin/activate && uv pip install --no-deps -e .
+RUN uv sync --locked --no-dev --no-editable
 
 # Estágio 2: Runtime Final Hardened & Leve
 FROM python:3.11-slim AS runtime
@@ -215,9 +220,8 @@ RUN groupadd -r mle && useradd -r -g mle -u 10001 -s /sbin/nologin mle
 
 WORKDIR /app
 
-# Copia apenas o virtualenv limpo do builder
+# Copia apenas o virtualenv (projeto instalado como pacote, sem código-fonte solto)
 COPY --from=builder /opt/venv /opt/venv
-COPY src/ /app/src/
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
@@ -258,14 +262,23 @@ spec:
       labels:
         app: ml-credit
     spec:
+      # Campos exigidos pelo perfil PSS `restricted` (namespace rejeita o Pod sem eles).
+      # Fonte: https://kubernetes.io/docs/concepts/security/pod-security-standards/ (acesso em 2026-12-06)
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
         fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: inference-service
-        image: registry.empresa.com/ml/credit-model:v1.4.0
+        image: registry.empresa.com/ml/credit-model:v1.4.0@sha256:<digest>
         imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
         resources:
           requests:
             memory: "2Gi"
@@ -275,6 +288,13 @@ spec:
             cpu: "2000m"
         ports:
         - containerPort: 8000
+        # Carga de modelo é lenta: liveness/readiness só começam após o startup passar (até 5 min).
+        startupProbe:
+          httpGet:
+            path: /readyz
+            port: 8000
+          periodSeconds: 5
+          failureThreshold: 60
         livenessProbe:
           httpGet:
             path: /healthz
@@ -308,6 +328,8 @@ spec:
         type: Utilization
         averageUtilization: 70
 ```
+
+> CPU é proxy fraco para inferência (GPU, batching, I/O de modelo). Quando houver fila ou SLO de latência, escale pelo sinal real com **KEDA** (padrão em `guides/devops/guia-infraestrutura-iac-containers-kubernetes.md` §3), ex.: trigger `prometheus` sobre p95 de latência ou requisições em voo por réplica (https://keda.sh/docs/latest/scalers/prometheus/, acesso em 2026-12-07).
 
 ---
 
