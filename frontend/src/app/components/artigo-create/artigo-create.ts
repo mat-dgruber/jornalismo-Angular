@@ -6,6 +6,8 @@ import { CommonModule } from '@angular/common';
 import { EditorModule } from 'primeng/editor';
 
 import { DatePickerModule } from 'primeng/datepicker';
+import { QuillStyleLoaderService } from '../../services/quill-style-loader.service';
+import { extractProblemMessage } from '../../utils/problem-details';
 
 @Component({
   selector: 'app-artigo-create',
@@ -19,6 +21,7 @@ export class ArtigoCreate implements OnInit {
   private artigosService = inject(ArtigosService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private quillStyles = inject(QuillStyleLoaderService);
 
   isEditMode = false;
   artigoSlug: string | null = null;
@@ -41,6 +44,7 @@ export class ArtigoCreate implements OnInit {
   currentImageUrl: string | null = null;
 
   ngOnInit() {
+    this.quillStyles.ensureLoaded();
     const slug = this.route.snapshot.paramMap.get('slug');
     if (slug) {
       this.isEditMode = true;
@@ -64,8 +68,9 @@ export class ArtigoCreate implements OnInit {
     });
   }
 
-  onFileSelected(event: any) {
-    const file = event.target.files[0];
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files && input.files.length > 0 ? input.files[0] : null;
     if (file) {
       this.selectedFile = file;
       this.artigoForm.patchValue({ image: file });
@@ -114,7 +119,7 @@ export class ArtigoCreate implements OnInit {
       },
       error: (err) => {
         console.error('Erro no envio:', err);
-        const errorMessage = err.error?.detail || JSON.stringify(err.error) || 'Não foi possível salvar o artigo.';
+        const errorMessage = extractProblemMessage(err, 'Não foi possível salvar o artigo.');
         this.router.navigate(['/admin/erro'], {
             queryParams: {
                 message: 'Erro ao salvar o artigo.',

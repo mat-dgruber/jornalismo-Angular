@@ -10,8 +10,12 @@
     "test": "ng test",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless --code-coverage",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "lint:deps": "depcruise src",
+    "lint": "eslint \"src/**/*.html\"",
+    "lint:css": "stylelint \"src/**/*.css\"",
     "serve:ssr:jornalismo-Angular": "node dist/jornalismo-angular/server/server.mjs",
-    "security-audit": "node scripts/security_audit.js"
+    "security-audit": "node scripts/security_audit.js",
+    "e2e": "playwright test"
   },
   "prettier": {
     "overrides": [
@@ -50,20 +54,28 @@
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "~20.3.1",
+    "@angular-eslint/eslint-plugin-template": "^22.9.0",
+    "@angular-eslint/template-parser": "^22.9.0",
     "@angular/build": "~20.3.1",
     "@angular/cli": "~20.3.1",
     "@angular/compiler-cli": "~20.3.0",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@types/express": "^5.0.1",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^20.17.19",
+    "@typescript-eslint/utils": "^8.77.0",
     "baseline-browser-mapping": "^2.9.11",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
     "jasmine-core": "~5.8.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
     "typescript": "~5.8.2"
   }
 }

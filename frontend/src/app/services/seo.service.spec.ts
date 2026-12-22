@@ -104,4 +104,17 @@ describe('SeoService', () => {
     expect(canonical).toBeTruthy();
     expect(canonical?.getAttribute('href')).toBe('https://mariaizabela.com.br/projetos');
   });
+
+  it('normaliza URL relativa sem barra inicial e respeita robots customizado', () => {
+    service.updateSeo({
+      title: 'Acesso',
+      url: 'login',
+      robots: 'noindex, nofollow',
+    });
+
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const robots = document.querySelector('meta[name="robots"]');
+    expect(canonical?.getAttribute('href')).toBe('https://mariaizabela.com.br/login');
+    expect(robots?.getAttribute('content')).toBe('noindex, nofollow');
+  });
 });

@@ -6,13 +6,13 @@
 - **Nome Completo:** Maria Izabela Araújo
 - **Ocupação Principal:** Jornalista, Redatora Editorial e Comunicadora Digital
 - **Áreas de Especialidade:** Comunicação Institucional, Jornalismo Cultural, Ensaios Teológicos, Crítica de Mídia, Produção de Conteúdo Educativo.
-- **Identificador Lattes CNPq:** [3418579458231221](http://lattes.cnpq.br/3418579458231221)
+- **Identificador Lattes CNPq:** [5526357506410764](https://lattes.cnpq.br/5526357506410764)
 - **LinkedIn:** [Maria Izabela Araújo](https://www.linkedin.com/in/maria-izabela-ara%C3%BAjo-32332a186/)
 - **Website Oficial:** https://mariaizabela.com.br
 - **Email:** contato@mariaizabela.com.br
 
 ## 2. Arquitetura da Plataforma & Endpoints Públicos
-- **Frontend:** Angular 19 Standalone com Prerendering Estático (SSG), CSS customizado com foco em alta performance e mobile-first.
+- **Frontend:** Angular 20 Standalone com Prerendering Estático (SSG), CSS customizado com foco em alta performance e mobile-first.
 - **Domínio Canônico:** `https://mariaizabela.com.br`
 - **Backend API (REST):** `https://jornalismo-api-302135985728.southamerica-east1.run.app/api/`
 
@@ -28,9 +28,8 @@
    - Feed dinâmico com os últimos artigos, projetos, materiais e posts do blog.
    - Seção biográfica e visualizador de certificações acadêmicas integradas ao Lattes.
 
-2. **Blog (`https://mariaizabela.com.br/blog`):**
-   - Publicações longas e análises aprofundadas.
-   - Rotas dinâmicas individuais: `https://mariaizabela.com.br/post/{slug}`.
+2. **Posts Individuais (`https://mariaizabela.com.br/post/{slug}`):**
+   - Publicações longas e análises aprofundadas acessíveis diretamente a partir da Home.
 
 3. **Artigos (`https://mariaizabela.com.br/artigos`):**
    - Catálogo de reportagens com indicação do veículo de publicação e links externos para as fontes originais.

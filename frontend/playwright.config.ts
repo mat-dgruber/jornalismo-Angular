@@ -5,15 +5,19 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  forbidOnly: !!process.env['CI'],
+  retries: process.env['CI'] ? 2 : 0,
   reporter: [['html', { open: 'never' }], ['list']],
+  webServer: {
+    command: 'npm start',
+    url: 'http://localhost:4200',
+    timeout: 120_000,
+    reuseExistingServer: !process.env['CI'],
+  },
   use: {
-    baseURL: process.env.BASE_URL ?? 'http://localhost:4200',
+    baseURL: process.env['BASE_URL'] ?? 'http://localhost:4200',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    // Opcional: reutilização de sessão autenticada rápida sem login repetido
-    // storageState: 'playwright/.auth/user.json',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

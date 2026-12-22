@@ -94,12 +94,12 @@ img, picture, video, canvas, svg {
     --z-modal: 50;
     --z-toast: 60;
 
-    /* PrimeNG Interop */
-    --p-surface-0: #ffffff !important;
-    --p-surface-50: #FAF7FA !important;
-    --p-surface-100: #F3ECF4 !important;
-    --p-primary-color: var(--plum) !important;
-    --p-text-color: var(--ink) !important;
+    /* PrimeNG Interop (sem !important para respeitar colorScheme.dark) */
+    --p-surface-0: #ffffff;
+    --p-surface-50: #FAF7FA;
+    --p-surface-100: #F3ECF4;
+    --p-primary-color: var(--plum);
+    --p-text-color: var(--ink);
 
     /* Spacing System */
     --space-xs: 0.5rem;
@@ -1166,8 +1166,8 @@ a[routerLink] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-full);
   border: 1px solid rgba(70, 49, 68, 0.14);
   background: #fff;
@@ -1295,5 +1295,81 @@ a[routerLink] {
 
   .admin-form-row {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Temas (Light padrão, Dark, High-Contrast) & Acessibilidade Moderna
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-paper: #120E14;
+  --bg-surface: #1B141E;
+  --lilac-soft: #241A29;
+  --lilac-accent: #C9A6CF;
+  --plum: #6B4E68;
+  --plum-hover: #7D5E7A;
+  --ink: #F5EFF7;
+  --ink-muted: #C2B4C8;
+}
+
+[data-theme="high-contrast"] {
+  --ink: #000000;
+  --ink-muted: #1F1F1F;
+  --plum: #2A0F28;
+  --bg-paper: #FFFFFF;
+  --bg-surface: #FFFFFF;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #000000;
+    --ink-muted: #1F1F1F;
+    --plum: #2A0F28;
+    --bg-paper: #FFFFFF;
+    --bg-surface: #FFFFFF;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hero-pill-badge,
+  .glass-tag {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--plum);
+    color: #fff;
+  }
+}
+
+/* Container Queries para tabelas administrativas */
+.admin-table-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 700px) {
+  .admin-table-wrap table,
+  .admin-table-wrap thead,
+  .admin-table-wrap tbody,
+  .admin-table-wrap tr,
+  .admin-table-wrap th,
+  .admin-table-wrap td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+  }
+
+  .admin-table-wrap tr {
+    margin-bottom: 1rem;
+    border: 1px solid rgba(70, 49, 68, 0.14);
+    border-radius: 16px;
+    padding: 0.75rem 1rem;
   }
 }

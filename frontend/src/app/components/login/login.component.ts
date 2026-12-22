@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SeoService } from '../../services/seo.service';
 
@@ -16,6 +16,7 @@ export class LoginComponent {
   authService = inject(AuthService);
   router = inject(Router);
   fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
   private seoService = inject(SeoService);
 
   isSubmitting = false;
@@ -28,10 +29,14 @@ export class LoginComponent {
 
   constructor() {
     this.seoService.updateSeo({
-      title: 'Acesso Administrativo | Maria Izabela',
+      title: 'Acesso Administrativo',
       description: 'Área restrita para gerenciamento de conteúdo do portal Maria Izabela.',
-      url: '/login'
+      url: '/login',
+      robots: 'noindex, nofollow'
     });
+    if (this.route.snapshot.queryParamMap.get('reason') === 'forbidden') {
+      this.errorMessage = 'Sua conta está autenticada, mas não possui permissão de administrador.';
+    }
   }
 
   async loginEmail() {

@@ -17,6 +17,11 @@ import { environment } from '../../environments/environment';
  * @returns Observable da resposta HTTP processada com cabeçalho de autenticação (se aplicável).
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // Short-circuit: não bloqueia requisições externas aguardando Firebase Auth
+  if (!req.url.startsWith(environment.apiUrl)) {
+    return next(req);
+  }
+
   // MARK: - Injected Dependencies
   const auth = inject(Auth);
   const router = inject(Router);
@@ -58,7 +63,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           return next(authReq).pipe(
             catchError((error: HttpErrorResponse) => {
               // Em caso de expiração da sessão ou acesso negado, redireciona ao login
-              if (error.status === 401 || error.status === 403) {
+              // Ignora /api/auth/me/ para evitar conflito com o redirecionamento do authGuard.
+              if ((error.status === 401 || error.status === 403) && !req.url.endsWith('/api/auth/me/')) {
                 console.error(
                   `AuthInterceptor: Sessão expirada ou acesso negado (${error.status}). Redirecionando para login...`,
                   error.message

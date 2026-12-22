@@ -20,6 +20,8 @@ export interface SeoConfig {
   url?: string;
   /** Tipo de entidade OpenGraph ('website', 'article', etc.). */
   type?: 'website' | 'article' | string;
+  /** Diretiva robots opcional (ex.: 'noindex, nofollow' para /login). */
+  robots?: string;
 }
 
 // MARK: - Service Implementation
@@ -60,7 +62,10 @@ export class SeoService {
       ? rawImage
     : `https://mariaizabela.com.br/${rawImage.replace(/^\//, '')}`;
 
-    const url = config.url ? `https://mariaizabela.com.br${config.url}` : 'https://mariaizabela.com.br';
+    const normalizedPath = config.url
+      ? config.url.startsWith('/') ? config.url : `/${config.url}`
+      : '';
+    const url = normalizedPath ? `https://mariaizabela.com.br${normalizedPath}` : 'https://mariaizabela.com.br';
     const type = config.type || 'website';
 
     // Atualização do título
@@ -72,7 +77,7 @@ export class SeoService {
     this.metaService.updateTag({ name: 'author', content: 'Maria Izabela' });
     this.metaService.updateTag({
       name: 'robots',
-      content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+      content: config.robots ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
     });
 
     // MARK: - Open Graph (Facebook, WhatsApp, LinkedIn)
@@ -118,23 +123,33 @@ export class SeoService {
         },
         inLanguage: 'pt-BR'
       });
+    } else {
+      this.removeDynamicJsonLd();
     }
   }
 
   // MARK: - Helper Methods
   /**
-   * Insere ou atualiza a tag de script application/ld+json no cabeçalho do documento HTML.
-   *
-   * @param {Record<string, unknown>} data Objeto de dados compatível com a especificação Schema.org.
+   * Insere ou atualiza apenas o script JSON-LD dinâmico de artigo,
+   * preservando o @graph estático definido em index.html.
    */
   private updateJsonLd(data: Record<string, unknown>): void {
-    let script: HTMLScriptElement | null = this.document.querySelector('script[type="application/ld+json"]');
+    const selector = 'script[type="application/ld+json"][data-seo-dynamic="article"]';
+    let script: HTMLScriptElement | null = this.document.querySelector(selector);
     if (script === null) {
       script = this.document.createElement('script');
       script.setAttribute('type', 'application/ld+json');
+      script.setAttribute('data-seo-dynamic', 'article');
       this.document.head.appendChild(script);
     }
     script.text = JSON.stringify(data);
+  }
+
+  private removeDynamicJsonLd(): void {
+    const script = this.document.querySelector(
+      'script[type="application/ld+json"][data-seo-dynamic="article"]'
+    );
+    script?.remove();
   }
 
   /**

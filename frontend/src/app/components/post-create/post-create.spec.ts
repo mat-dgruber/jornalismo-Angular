@@ -112,7 +112,7 @@ describe('PostCreateComponent', () => {
 
   it('deve anexar arquivo de imagem ao selecionar no input', () => {
     const file = new File(['dummy content'], 'noticia.webp', { type: 'image/webp' });
-    const event = { target: { files: [file] } };
+    const event = { target: { files: [file] } } as unknown as Event;
 
     component.onFileSelected(event);
 
