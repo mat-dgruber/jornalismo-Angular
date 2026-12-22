@@ -42,7 +42,7 @@
     "@angular/ssr": "20.3.17",
     "@primeuix/themes": "^2.0.2",
     "@types/quill": "^2.0.0",
-    "express": "^5.1.0",
+    "express": "^5.3.0",
     "firebase": "^12.2.1",
     "lucide-angular": "^0.562.0",
     "ngx-quill": "~28.0.1",
