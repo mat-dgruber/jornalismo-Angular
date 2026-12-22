@@ -60,7 +60,6 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    if: hashFiles('frontend/playwright.config.*') != ''
     defaults:
       run:
         working-directory: ./frontend
