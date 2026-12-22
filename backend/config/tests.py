@@ -1,9 +1,10 @@
 # MARK: - Imports & Dependencies
 from io import BytesIO
-from PIL import Image
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -39,7 +40,7 @@ class TestProblemDetailsResponses(SimpleTestCase):
 
     def test_400_retorna_problem_json_com_errors(self):
         """Garante que validação (400) inclua a extensão errors por campo."""
-        self.client.force_authenticate(user=User(is_staff=True, is_active=True))
+        self.client.force_authenticate(user=User(is_staff=True, is_active=True))  # ty: ignore[missing-attribute]
         response = self.client.post(self.list_url, {}, format="json")
 
         data = self._assert_problem(response, status.HTTP_400_BAD_REQUEST)
@@ -63,8 +64,8 @@ class TestImageWebPConversion(SimpleTestCase):
         result = optimize_image_to_webp(uploaded)
 
         self.assertIsNotNone(result)
-        self.assertTrue(result.name.endswith(".webp"))
-        converted = Image.open(result)
+        self.assertTrue(result.name.endswith(".webp"))  # ty: ignore[missing-union-attribute]
+        converted = Image.open(result)  # ty: ignore[invalid-argument-type]
         self.assertEqual(converted.format, "WEBP")
         self.assertEqual(converted.size, (400, 300))
 
@@ -79,8 +80,8 @@ class TestImageWebPConversion(SimpleTestCase):
         result = optimize_image_to_webp(uploaded)
 
         self.assertIsNotNone(result)
-        self.assertTrue(result.name.endswith(".webp"))
-        converted = Image.open(result)
+        self.assertTrue(result.name.endswith(".webp"))  # ty: ignore[missing-union-attribute]
+        converted = Image.open(result)  # ty: ignore[invalid-argument-type]
         self.assertEqual(converted.format, "WEBP")
         self.assertEqual(converted.mode, "RGBA")
 
@@ -89,7 +90,7 @@ class TestImageWebPConversion(SimpleTestCase):
         result = optimize_image_to_webp(uploaded, max_width=1600, max_height=1600)
 
         self.assertIsNotNone(result)
-        converted = Image.open(result)
+        converted = Image.open(result)  # ty: ignore[invalid-argument-type]
         self.assertLessEqual(converted.width, 1600)
         self.assertLessEqual(converted.height, 1600)
         self.assertEqual(converted.size, (1600, 1200))
@@ -105,3 +106,62 @@ class TestImageWebPConversion(SimpleTestCase):
 
         self.assertFalse(convert_image_field_to_webp(None))
         self.assertFalse(convert_image_field_to_webp(FakeFieldFile(committed=True)))
+
+
+class TestAuthAndSanitization(SimpleTestCase):
+    """Testes de sanitização XSS (nh3) e contrato RBAC."""
+
+    def test_sanitize_rich_html_remove_script_e_onerror(self):
+        from config.sanitization import sanitize_rich_html
+
+        dirty = (
+            '<p>Texto <strong class="ok">editorial</strong></p>'
+            '<script>alert(1)</script>'
+            '<img src="https://example.com/a.jpg" alt="ok" onerror="alert(2)">'
+            '<a href="javascript:alert(3)">mal</a>'
+            '<a href="https://mariaizabela.com.br" target="_blank">bom</a>'
+        )
+        cleaned = sanitize_rich_html(dirty)
+
+        self.assertIn("<p>Texto <strong>editorial</strong></p>", cleaned)
+        self.assertNotIn("<script", cleaned)
+        self.assertNotIn("onerror", cleaned)
+        self.assertNotIn("javascript:", cleaned)
+        self.assertIn('href="https://mariaizabela.com.br"', cleaned)
+        self.assertIn('rel="noopener noreferrer"', cleaned)
+
+    def test_auth_me_exige_autenticacao(self):
+        client = APIClient()
+        response = client.get("/api/auth/me/")
+        self.assertIn(
+            response.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
+    def test_auth_me_retorna_papel_admin(self):
+        client = APIClient()
+        client.force_authenticate(
+            user=User(username="u1", email="u1@example.com", is_staff=False, is_active=True)
+        )
+        resp_user = client.get("/api/auth/me/")
+        self.assertEqual(resp_user.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            resp_user.json(),
+            {"uid": "u1", "email": "u1@example.com", "is_admin": False},
+        )
+
+        client.force_authenticate(
+            user=User(username="adm", email="adm@example.com", is_staff=True, is_active=True)
+        )
+        resp_admin = client.get("/api/auth/me/")
+        self.assertEqual(resp_admin.status_code, status.HTTP_200_OK)
+        self.assertTrue(resp_admin.json()["is_admin"])
+
+    def test_usage_stats_bloqueia_nao_admin(self):
+        client = APIClient()
+        client.force_authenticate(
+            user=User(username="u2", email="u2@example.com", is_staff=False, is_active=True)
+        )
+        response = client.get("/api/admin/usage/")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(response["Content-Type"].startswith("application/problem+json"))

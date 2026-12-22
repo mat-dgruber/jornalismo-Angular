@@ -1,8 +1,25 @@
 # MARK: - Imports & Dependencies
 from rest_framework import permissions
-from .usage_stats import get_db_usage, get_storage_usage, DB_LIMIT_BYTES, STORAGE_LIMIT_BYTES
+
+from .usage_stats import (
+    DB_LIMIT_BYTES,
+    STORAGE_LIMIT_BYTES,
+    get_db_usage,
+    get_storage_usage,
+)
+
 
 # MARK: - Custom Permission Classes
+class IsPortalAdmin(permissions.BasePermission):
+    """Permissão estrita exigindo usuário autenticado com privilégio administrativo."""
+
+    message = "Apenas administradores autorizados podem executar esta operação."
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        return bool(user and user.is_authenticated and user.is_staff)
+
+
 class IsUnderUsageLimit(permissions.BasePermission):
     """Permissão do Django REST Framework para proteção contra exaustão de armazenamento e DoS.
 

@@ -1,12 +1,15 @@
 # MARK: - Imports & Dependencies
 import io
-from PIL import Image
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
+
 from .models import Material
+
 
 # MARK: - Helpers
 def get_test_image():
@@ -28,7 +31,7 @@ class TestMaterialModel(APITestCase):
     def test_geracao_automatica_de_slug(self):
         """Valida a criação do slug automático a partir do nome do material."""
         # Arrange & Act
-        material = Material.objects.create(
+        material = Material.objects.create(  # ty: ignore[missing-attribute]
             name="E-book de Redação Jornalística",
             description="Guia prático para estudantes de jornalismo.",
             category="E-books",
@@ -43,13 +46,13 @@ class TestMaterialModel(APITestCase):
     def test_desduplicacao_de_slugs_materiais(self):
         """Valida que materiais com nomes idênticos gerem slugs incrementais."""
         # Arrange & Act
-        mat1 = Material.objects.create(
+        mat1 = Material.objects.create(  # ty: ignore[missing-attribute]
             name="Guia de Pauta",
             description="Primeira versão",
             category="Guias",
             type="gratuito"
         )
-        mat2 = Material.objects.create(
+        mat2 = Material.objects.create(  # ty: ignore[missing-attribute]
             name="Guia de Pauta",
             description="Segunda versão",
             category="Guias",
@@ -66,8 +69,12 @@ class TestMaterialAPI(APITestCase):
 
     def setUp(self):
         # Arrange
-        self.user = User.objects.create_user(username="prof_admin", email="prof@exemplo.com")
-        self.material = Material.objects.create(
+        self.user = User.objects.create_user(
+            username="prof_admin",
+            email="prof@exemplo.com",
+            is_staff=True,
+        )
+        self.material = Material.objects.create(  # ty: ignore[missing-attribute]
             name="Template de Reportagem",
             description="Modelo estruturado de texto jornalístico.",
             category="Templates",
@@ -115,7 +122,7 @@ class TestMaterialAPI(APITestCase):
     def test_criar_material_autenticado_retorna_201(self):
         """Garante cadastro com sucesso de material por usuário autenticado."""
         # Arrange
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(user=self.user)  # ty: ignore[missing-attribute]
         payload = {
             "name": "Novo Manual de Estilo",
             "description": "Manual oficial de redação.",

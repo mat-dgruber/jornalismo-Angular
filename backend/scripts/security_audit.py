@@ -3,6 +3,7 @@ import os
 import re
 import sys
 
+
 def check_file_for_secrets(filepath):
     """Verifica se há segredos expostos diretamente em strings."""
     findings = []
@@ -28,7 +29,7 @@ def check_file_for_secrets(filepath):
                             'line': line_no,
                             'desc': f'Vulnerabilidade potencial: {key_type} exposta diretamente no código.'
                         })
-    except Exception as e:
+    except Exception:
         pass
     return findings
 
@@ -81,7 +82,7 @@ def check_django_settings(filepath):
                     'line': 'N/A',
                     'desc': 'CSRF_COOKIE_SECURE não definido. Pode expor cookies de proteção CSRF.'
                 })
-    except Exception as e:
+    except Exception:
         pass
     return findings
 
@@ -126,7 +127,7 @@ def check_python_code_rules(filepath):
                             'line': line_no,
                             'desc': 'Exposição direta da tabela de usuários (User.objects) sem verificação de permissão (IsAuthenticated).'
                         })
-    except Exception as e:
+    except Exception:
         pass
     return findings
 

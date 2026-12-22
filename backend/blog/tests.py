@@ -3,7 +3,9 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
+
 from .models import Post
+
 
 # MARK: - Model Unit Tests
 class TestPostModel(APITestCase):
@@ -20,7 +22,7 @@ class TestPostModel(APITestCase):
     def test_criar_post_com_sucesso(self):
         """Valida a persistência correta de um post com autor associado."""
         # Act
-        post = Post.objects.create(
+        post = Post.objects.create(  # ty: ignore[missing-attribute]
             title="Comunicação e Sociedade",
             subtitle="O impacto das redes",
             slug="comunicacao-e-sociedade",
@@ -40,13 +42,20 @@ class TestPostAPI(APITestCase):
     """Testes de integração para as rotas da API REST de Posts."""
 
     def setUp(self):
-        # Arrange: Criação de autor e post inicial
+        # Arrange: Criação de autor comum, admin e post inicial
         self.user = User.objects.create_user(
             username="autor_teste",
             email="autor@exemplo.com",
-            first_name="Autor Teste"
+            first_name="Autor Teste",
+            is_staff=False,
         )
-        self.post = Post.objects.create(
+        self.admin_user = User.objects.create_user(
+            username="admin_teste",
+            email="admin@exemplo.com",
+            first_name="Admin Teste",
+            is_staff=True,
+        )
+        self.post = Post.objects.create(  # ty: ignore[missing-attribute]
             title="Post de Exemplo",
             subtitle="Subtítulo de Exemplo",
             slug="post-de-exemplo",
@@ -96,17 +105,31 @@ class TestPostAPI(APITestCase):
         # Assert
         self.assertIn(response.status_code, [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN])
 
+    def test_criar_post_nao_admin_retorna_403(self):
+        """Garante que usuário autenticado sem privilégio admin não consiga criar posts."""
+        self.client.force_authenticate(user=self.user)  # ty: ignore[missing-attribute]
+        payload = {
+            "title": "Post Bloqueado",
+            "subtitle": "Sem permissão",
+            "slug": "post-bloqueado",
+            "content": "Conteúdo bloqueado.",
+            "category": "Jornalismo",
+            "author": self.user.username,
+        }
+        response = self.client.post(self.list_url, payload)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_criar_post_autenticado_retorna_201(self):
-        """Garante que usuários autenticados consigam criar novos posts."""
+        """Garante que administradores autenticados consigam criar novos posts e sanitizem HTML."""
         # Arrange
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(user=self.admin_user)  # ty: ignore[missing-attribute]
         payload = {
             "title": "Novo Post Autorizado",
             "subtitle": "Criado com sucesso",
             "slug": "novo-post-autorizado",
-            "content": "Conteúdo criado por usuário logado.",
+            "content": "<p>Conteúdo</p><script>alert(1)</script>",
             "category": "Jornalismo",
-            "author": self.user.username
+            "author": self.admin_user.username
         }
 
         # Act
@@ -115,17 +138,23 @@ class TestPostAPI(APITestCase):
         # Assert
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['slug'], "novo-post-autorizado")
+        self.assertNotIn("<script", response.data['content'])
 
     def test_endpoint_users_exige_autenticacao(self):
-        """Garante que a listagem de autores (/api/posts/users/) exija autenticação."""
+        """Garante que a listagem de autores exija privilégio de administrador."""
         # Act 1: Requisição anônima
         anon_response = self.client.get(self.users_url)
         # Assert 1: Acesso negado
         self.assertIn(anon_response.status_code, [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN])
 
-        # Act 2: Requisição autenticada
-        self.client.force_authenticate(user=self.user)
+        # Act 2: Requisição autenticada sem admin
+        self.client.force_authenticate(user=self.user)  # ty: ignore[missing-attribute]
+        non_admin_response = self.client.get(self.users_url)
+        self.assertEqual(non_admin_response.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Act 3: Requisição autenticada como admin
+        self.client.force_authenticate(user=self.admin_user)  # ty: ignore[missing-attribute]
         auth_response = self.client.get(self.users_url)
-        # Assert 2: Sucesso
+        # Assert 3: Sucesso
         self.assertEqual(auth_response.status_code, status.HTTP_200_OK)
         self.assertGreaterEqual(len(auth_response.data), 1)

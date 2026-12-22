@@ -1,16 +1,29 @@
-from rest_framework import viewsets, permissions
+from rest_framework import permissions, viewsets
+
+from config.permissions import IsPortalAdmin, IsUnderUsageLimit
+
 from .models import Artigo
 from .serializers import ArtigoSerializer
-from config.permissions import IsUnderUsageLimit
+from .use_cases import create_artigo, delete_artigo, update_artigo
+
 
 class ArtigoViewSet(viewsets.ModelViewSet):
-    queryset = Artigo.objects.all()
+    queryset = Artigo.objects.all()  # ty: ignore[missing-attribute]
     serializer_class = ArtigoSerializer
     lookup_field = 'slug'
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
-            permission_classes = [permissions.IsAuthenticated, IsUnderUsageLimit]
+            permission_classes = [permissions.IsAuthenticated, IsPortalAdmin, IsUnderUsageLimit]
         else:
             permission_classes = [permissions.AllowAny]
         return [permission() for permission in permission_classes]
+
+    def perform_create(self, serializer):
+        create_artigo(serializer)
+
+    def perform_update(self, serializer):
+        update_artigo(serializer)
+
+    def perform_destroy(self, instance):
+        delete_artigo(instance)

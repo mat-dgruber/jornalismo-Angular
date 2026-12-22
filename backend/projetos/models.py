@@ -1,6 +1,8 @@
 from django.db import models
-from django.utils.text import slugify
+
 from config.image_utils import convert_image_field_to_webp
+from config.slug_utils import generate_unique_slug
+
 
 class Projeto(models.Model):
     TIPO_CHOICES = [
@@ -25,12 +27,7 @@ class Projeto(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.titulo)
-            original_slug = self.slug
-            counter = 1
-            while Projeto.objects.filter(slug=self.slug).exists():
-                self.slug = f"{original_slug}-{counter}"
-                counter += 1
+            self.slug = generate_unique_slug(Projeto, self.titulo, pk=self.pk)  # ty: ignore[invalid-assignment]
         convert_image_field_to_webp(self.imagem)
         super().save(*args, **kwargs)
 
@@ -38,3 +35,7 @@ class Projeto(models.Model):
         verbose_name = "Projeto"
         verbose_name_plural = "Projetos"
         ordering = ["-data_realizacao"]
+        indexes = [
+            models.Index(fields=["-data_realizacao"], name="projetos_data_real_idx"),
+            models.Index(fields=["tipo"], name="projetos_tipo_idx"),
+        ]

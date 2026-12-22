@@ -10,10 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 import os
+
 import dj_database_url
 from dotenv import load_dotenv
 
-load_dotenv(override=True)
+load_dotenv()
 
 from pathlib import Path
 
@@ -25,12 +26,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-key-change-in-prod')
+SECRET_KEY = os.environ["SECRET_KEY"]
+
+# Allowlist of verified emails permitted to administer the portal.
+ADMIN_EMAILS: set[str] = {
+    email.strip().lower()
+    for email in os.environ.get("ADMIN_EMAILS", "").split(",")
+    if email.strip()
+}
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0').split(',')
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
 if RENDER_EXTERNAL_HOSTNAME:
@@ -104,6 +112,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'corsheaders',
     'rest_framework',
+    'drf_spectacular',
     'blog',
     'materiais',
     'artigos',
@@ -120,6 +129,21 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.AllowAny', # Default to public, lock down specific views
     ],
     'EXCEPTION_HANDLER': 'config.exceptions.problem_details_exception_handler',
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Maria Izabela API',
+    'DESCRIPTION': 'API do portal Maria Izabela | Comunicação, Jornalismo & Teologia',
+    'VERSION': '0.2.0',
+    'OAS_VERSION': '3.1.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SECURITY': [{'firebaseBearer': []}],
+    'APPEND_COMPONENTS': {
+        'securitySchemes': {
+            'firebaseBearer': {'type': 'http', 'scheme': 'bearer', 'bearerFormat': 'Firebase ID token'},
+        },
+    },
 }
 
 MIDDLEWARE = [
@@ -160,11 +184,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+_DATABASE_URL = os.environ.get('DATABASE_URL', '')
+_IS_POSTGRES = _DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.environ.get('DATABASE_URL', "postgres://postgres:postgres@db:5432/jornalismo"),
+        default=_DATABASE_URL or "sqlite:///:memory:",
         conn_max_age=600,
-        ssl_require=os.environ.get('DEBUG', 'True') != 'True'
+        ssl_require=_IS_POSTGRES and not DEBUG,
     )
 }
 
@@ -210,9 +237,9 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Aumentar limite de upload para 50MB
-DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800
-FILE_UPLOAD_MAX_MEMORY_SIZE = 52428800
+# Limite defensivo de upload em memória (10MB)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 # Storages
 STORAGES = {
@@ -224,12 +251,23 @@ STORAGES = {
     },
 }
 
+# Cache explícito em memória (single-instance Cloud Run)
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "portal-default-cache",
+    }
+}
+
 # Google Cloud Storage (Firebase)
 GS_BUCKET_NAME = os.environ.get("GS_BUCKET_NAME")
 GS_QUERYSTRING_AUTH = False  # Disable signed URLs for now to debug
 GS_DEFAULT_ACL = 'publicRead'
 
-# Configurações de cookies de segurança para produção (habilitado quando DEBUG = False)
+# Configurações de segurança para produção (atrás do proxy TLS do Cloud Run)
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
 

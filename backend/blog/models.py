@@ -1,6 +1,8 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
+
 from config.image_utils import convert_image_field_to_webp
+
 
 class Post(models.Model):
      title = models.CharField(max_length=200, verbose_name="Título")
@@ -15,3 +17,9 @@ class Post(models.Model):
      def save(self, *args, **kwargs):
          convert_image_field_to_webp(self.image)
          super().save(*args, **kwargs)
+
+     class Meta:
+         indexes = [
+             models.Index(fields=["-published_date"], name="blog_post_pub_date_idx"),
+             models.Index(fields=["category"], name="blog_post_category_idx"),
+         ]

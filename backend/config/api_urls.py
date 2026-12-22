@@ -1,4 +1,5 @@
 from django.urls import path
+
 from .usage_stats import UsageStatsView
 
 urlpatterns = [

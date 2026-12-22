@@ -1,11 +1,13 @@
-from django.core.management.base import BaseCommand
+
 from django.contrib.auth.models import User
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from artigos.models import Artigo
 from blog.models import Post
 from materiais.models import Material
-from artigos.models import Artigo
 from projetos.models import Projeto
-from django.utils import timezone
-import random
+
 
 class Command(BaseCommand):
     help = 'Seeds the database with sample data'
@@ -21,8 +23,8 @@ class Command(BaseCommand):
         author = User.objects.first()
 
         # Clear existing Articles and Projects to avoid duplicates
-        Artigo.objects.all().delete()
-        Projeto.objects.all().delete()
+        Artigo.objects.all().delete()  # ty: ignore[missing-attribute]
+        Projeto.objects.all().delete()  # ty: ignore[missing-attribute]
 
         # Seed Articles from articles.ts
         articles_data = [
@@ -93,7 +95,7 @@ class Command(BaseCommand):
             from django.utils.text import slugify
             safe_slug = slugify(art['title'])[:50]
             
-            Artigo.objects.create(
+            Artigo.objects.create(  # ty: ignore[missing-attribute]
                 titulo=art['title'],
                 subtitulo=art['description'][:100] + '...',
                 conteudo=art['description'],
@@ -105,7 +107,7 @@ class Command(BaseCommand):
         self.stdout.write(f'{len(articles_data)} Articles created.')
 
         # Seed TCC Project
-        Projeto.objects.create(
+        Projeto.objects.create(  # ty: ignore[missing-attribute]
             titulo='FÉ SOB FOGO: UMA ANÁLISE TEOLÓGICA E GEOPOLÍTICA DA PERSEGUIÇÃO AOS CRISTÃOS E O DEVER DE INTERVENÇÃO DOS PAÍSES LIVRES',
             descricao="Este trabalho aborda tanto o desafio da perseguição a cristãos na China quanto em outros países ao redor do mundo, trazendo tanto análises sobre os motivos quanto possíveis soluções para tais ocorrências. Fé sob fogo: uma análise teológica e geopolítica da perseguição aos cristãos e o dever de intervenção dos países livres. Tal problemática consiste em diversas dificuldades que pessoas que professam a crença no cristianismo e sofrem por apenas crer no evangelho e na palavra de Jesus Cristo, também seguindo o tema, examina os deveres do Brasil enquanto país livre, para ajudá-los.",
             data_realizacao=timezone.now(),
@@ -116,9 +118,9 @@ class Command(BaseCommand):
         self.stdout.write('TCC Project created.')
 
         # Create Blog Posts
-        if Post.objects.count() == 0:
+        if Post.objects.count() == 0:  # ty: ignore[missing-attribute]
             for i in range(1, 4):
-                Post.objects.create(
+                Post.objects.create(  # ty: ignore[missing-attribute]
                     title=f'Post do Blog {i}',
                     subtitle=f'Resumo do post {i}',
                     content=f'Conteúdo do post do blog {i}. ' * 15,
@@ -130,9 +132,9 @@ class Command(BaseCommand):
             self.stdout.write('Blog Posts created.')
 
         # Create Materials
-        if Material.objects.count() == 0:
+        if Material.objects.count() == 0:  # ty: ignore[missing-attribute]
             for i in range(1, 4):
-                Material.objects.create(
+                Material.objects.create(  # ty: ignore[missing-attribute]
                     name=f'Material Exemplo {i}',
                     description=f'Descrição do material {i}.',
                     category='ebook',

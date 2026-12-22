@@ -1,6 +1,10 @@
-from rest_framework import serializers
-from .models import Post
 from django.contrib.auth.models import User
+from rest_framework import serializers
+
+from config.sanitization import sanitize_rich_html
+
+from .models import Post
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -15,6 +19,9 @@ class PostSerializer(serializers.ModelSerializer):
      )
      author_first_name = serializers.ReadOnlyField(source='author.first_name')
      author_last_name = serializers.ReadOnlyField(source='author.last_name')
+
+     def validate_content(self, value: str) -> str:
+          return sanitize_rich_html(value)
      
      class Meta:
           model = Post

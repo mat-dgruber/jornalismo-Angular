@@ -1,13 +1,38 @@
+from django.core.validators import FileExtensionValidator
 from django.db import models
-from django.utils.text import slugify
 from django.urls import reverse
+
 from config.image_utils import convert_image_field_to_webp
+from config.slug_utils import generate_unique_slug
+
+ALLOWED_MATERIAL_EXTENSIONS = [
+    "pdf",
+    "doc",
+    "docx",
+    "epub",
+    "ppt",
+    "pptx",
+    "txt",
+    "md",
+    "zip",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+]
+
 
 # Create your models here.
 class Material(models.Model):
     name = models.CharField(max_length=50, verbose_name="Nome")
     description = models.TextField(verbose_name="Descrição")
-    file = models.FileField(upload_to="materiais", verbose_name="Arquivo", blank=True, null=True)
+    file = models.FileField(
+        upload_to="materiais",
+        verbose_name="Arquivo",
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(allowed_extensions=ALLOWED_MATERIAL_EXTENSIONS)],
+    )
     image = models.ImageField(upload_to="materiais", verbose_name="Imagem")
     category = models.CharField(max_length=50, verbose_name="Categoria")
     slug = models.SlugField(unique=True, verbose_name="URL Amigável (ex: sobre-nos)", blank=True)
@@ -22,12 +47,7 @@ class Material(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
-            original_slug = self.slug
-            counter = 1
-            while Material.objects.filter(slug=self.slug).exists():
-                self.slug = f"{original_slug}-{counter}"
-                counter += 1
+            self.slug = generate_unique_slug(Material, self.name, pk=self.pk)  # ty: ignore[invalid-assignment]
         convert_image_field_to_webp(self.image)
         super().save(*args, **kwargs)
     
@@ -38,3 +58,6 @@ class Material(models.Model):
         verbose_name = "Material"
         verbose_name_plural = "Materiais"
         ordering = ["-published_date"]
+        indexes = [
+            models.Index(fields=["category"], name="materiais_category_idx"),
+        ]

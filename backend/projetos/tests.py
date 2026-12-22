@@ -4,7 +4,9 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
+
 from .models import Projeto
+
 
 # MARK: - Model Unit Tests
 class TestProjetoModel(APITestCase):
@@ -13,7 +15,7 @@ class TestProjetoModel(APITestCase):
     def test_geracao_automatica_de_slug_projeto(self):
         """Valida a geração automática do slug a partir do título do projeto."""
         # Arrange & Act
-        projeto = Projeto.objects.create(
+        projeto = Projeto.objects.create(  # ty: ignore[missing-attribute]
             titulo="Documentário Histórico do Centro",
             descricao="Projeto audiovisual sobre memória urbana.",
             data_realizacao=timezone.now().date(),
@@ -28,13 +30,13 @@ class TestProjetoModel(APITestCase):
     def test_desduplicacao_de_slugs_projetos(self):
         """Valida que projetos com o mesmo título gerem slugs incrementais."""
         # Arrange & Act
-        proj1 = Projeto.objects.create(
+        proj1 = Projeto.objects.create(  # ty: ignore[missing-attribute]
             titulo="Cobertura Eleitoral",
             descricao="Primeira cobertura",
             data_realizacao=timezone.now().date(),
             tipo="pessoal"
         )
-        proj2 = Projeto.objects.create(
+        proj2 = Projeto.objects.create(  # ty: ignore[missing-attribute]
             titulo="Cobertura Eleitoral",
             descricao="Segunda cobertura",
             data_realizacao=timezone.now().date(),
@@ -51,8 +53,12 @@ class TestProjetoAPI(APITestCase):
 
     def setUp(self):
         # Arrange
-        self.user = User.objects.create_user(username="produtor_admin", email="produtor@exemplo.com")
-        self.projeto = Projeto.objects.create(
+        self.user = User.objects.create_user(
+            username="produtor_admin",
+            email="produtor@exemplo.com",
+            is_staff=True,
+        )
+        self.projeto = Projeto.objects.create(  # ty: ignore[missing-attribute]
             titulo="Podcast de Entrevistas Culturais",
             subtitulo="Vozes e narrativas contemporâneas",
             descricao="Série de episódios gravados em áudio.",
@@ -102,7 +108,7 @@ class TestProjetoAPI(APITestCase):
     def test_criar_projeto_autenticado_retorna_201(self):
         """Garante criação de projeto por usuário autenticado."""
         # Arrange
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(user=self.user)  # ty: ignore[missing-attribute]
         payload = {
             "titulo": "Novo Portal de Notícias Regional",
             "descricao": "Desenvolvimento e cobertura jornalística.",

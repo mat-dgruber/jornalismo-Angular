@@ -1,6 +1,8 @@
 from django.db import models
-from django.utils.text import slugify
+
 from config.image_utils import convert_image_field_to_webp
+from config.slug_utils import generate_unique_slug
+
 
 class Artigo(models.Model):
     titulo = models.CharField(max_length=200, verbose_name="Título")
@@ -19,12 +21,7 @@ class Artigo(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.titulo)
-            original_slug = self.slug
-            counter = 1
-            while Artigo.objects.filter(slug=self.slug).exists():
-                self.slug = f"{original_slug}-{counter}"
-                counter += 1
+            self.slug = generate_unique_slug(Artigo, self.titulo, pk=self.pk)  # ty: ignore[invalid-assignment]
         convert_image_field_to_webp(self.imagem)
         super().save(*args, **kwargs)
 
@@ -32,3 +29,6 @@ class Artigo(models.Model):
         verbose_name = "Artigo"
         verbose_name_plural = "Artigos"
         ordering = ["-data_publicacao"]
+        indexes = [
+            models.Index(fields=["-data_publicacao"], name="artigos_data_pub_idx"),
+        ]

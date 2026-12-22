@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
+
 from .models import Artigo
 
 
@@ -43,7 +44,7 @@ class TestArtigoModel(APITestCase):
     def test_geracao_automatica_de_slug(self):
         """Valida se o slug é criado automaticamente a partir do título."""
         # Arrange & Act
-        artigo = Artigo.objects.create(
+        artigo = Artigo.objects.create(  # ty: ignore[missing-attribute]
             titulo="Jornalismo Investigativo no Brasil",
             conteudo="Análise aprofundada sobre as coberturas investigativas...",
             data_publicacao=timezone.now(),
@@ -57,13 +58,13 @@ class TestArtigoModel(APITestCase):
     def test_desduplicacao_de_slugs_colidentes(self):
         """Garante que artigos com o mesmo título recebam sufixos numéricos incrementais."""
         # Arrange & Act
-        artigo1 = Artigo.objects.create(
+        artigo1 = Artigo.objects.create(  # ty: ignore[missing-attribute]
             titulo="Ética na Mídia",
             conteudo="Primeiro artigo...",
             data_publicacao=timezone.now(),
             local_publicacao="Blog Oficial"
         )
-        artigo2 = Artigo.objects.create(
+        artigo2 = Artigo.objects.create(  # ty: ignore[missing-attribute]
             titulo="Ética na Mídia",
             conteudo="Segundo artigo com mesmo título...",
             data_publicacao=timezone.now(),
@@ -74,14 +75,38 @@ class TestArtigoModel(APITestCase):
         self.assertEqual(artigo1.slug, "etica-na-midia")
         self.assertEqual(artigo2.slug, "etica-na-midia-1")
 
+    def test_truncamento_de_slug_longo_com_colisao(self):
+        """Garante que slugs longos nunca ultrapassem max_length (50) mesmo com sufixo."""
+        titulo_longo = "A" * 80
+        a1 = Artigo.objects.create(  # ty: ignore[missing-attribute]
+            titulo=titulo_longo,
+            conteudo="Primeiro artigo longo.",
+            data_publicacao=timezone.now(),
+            local_publicacao="Portal",
+        )
+        a2 = Artigo.objects.create(  # ty: ignore[missing-attribute]
+            titulo=titulo_longo,
+            conteudo="Segundo artigo longo.",
+            data_publicacao=timezone.now(),
+            local_publicacao="Portal",
+        )
+        self.assertLessEqual(len(a1.slug), 50)
+        self.assertLessEqual(len(a2.slug), 50)
+        self.assertNotEqual(a1.slug, a2.slug)
+        self.assertTrue(a2.slug.endswith("-1"))
+
 # MARK: - API Integration Tests
 class TestArtigoAPI(APITestCase):
     """Testes de integração para os endpoints REST de Artigos."""
 
     def setUp(self):
         # Arrange
-        self.user = User.objects.create_user(username="jornalista_admin", email="admin@exemplo.com")
-        self.artigo = Artigo.objects.create(
+        self.user = User.objects.create_user(
+            username="jornalista_admin",
+            email="admin@exemplo.com",
+            is_staff=True,
+        )
+        self.artigo = Artigo.objects.create(  # ty: ignore[missing-attribute]
             titulo="Reportagem Especial de Domingo",
             subtitulo="Bastidores da notícia",
             conteudo="Texto completo da reportagem...",
@@ -131,7 +156,7 @@ class TestArtigoAPI(APITestCase):
     def test_criar_artigo_autenticado_retorna_201(self):
         """Garante que usuários autenticados consigam cadastrar novos artigos."""
         # Arrange
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(user=self.user)  # ty: ignore[missing-attribute]
         payload = {
             "titulo": "Novo Artigo Autorizado",
             "conteudo": "Artigo cadastrado com sucesso pela redação.",
