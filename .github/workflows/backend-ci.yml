@@ -75,11 +75,33 @@ jobs:
 
     - name: Deploy to Cloud Run
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      env:
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        GS_BUCKET_NAME: ${{ secrets.GS_BUCKET_NAME }}
+        SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+        ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
+        ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
       run: |
         IMAGE="southamerica-east1-docker.pkg.dev/portfolio-jornalismo/jornalismo-repo/backend-api:${{ github.sha }}"
+        ENV_FILE="$(mktemp)"
+        trap 'rm -f "$ENV_FILE"' EXIT
+        python3 - <<'PY' > "$ENV_FILE"
+        import json, os
+        vars_map = {
+            "DATABASE_URL": os.environ["DATABASE_URL"],
+            "DEBUG": "False",
+            "GS_BUCKET_NAME": os.environ["GS_BUCKET_NAME"],
+            "FIREBASE_PROJECT_ID": "portfolio-jornalismo",
+            "SECRET_KEY": os.environ["SECRET_KEY"],
+            "ALLOWED_HOSTS": os.environ["ALLOWED_HOSTS"],
+            "ADMIN_EMAILS": os.environ["ADMIN_EMAILS"],
+        }
+        for key, value in vars_map.items():
+            print(f"{key}: {json.dumps(value)}")
+        PY
         gcloud run deploy jornalismo-api \
           --image "$IMAGE" \
           --region southamerica-east1 \
           --allow-unauthenticated \
           --port 8080 \
-          --update-env-vars "^@^DATABASE_URL=${{ secrets.DATABASE_URL }}@DEBUG=False@GS_BUCKET_NAME=${{ secrets.GS_BUCKET_NAME }}@FIREBASE_PROJECT_ID=portfolio-jornalismo@SECRET_KEY=${{ secrets.DJANGO_SECRET_KEY }}@ALLOWED_HOSTS=${{ secrets.ALLOWED_HOSTS }}@ADMIN_EMAILS=${{ secrets.ADMIN_EMAILS }}"
+          --env-vars-file "$ENV_FILE"
