@@ -27,7 +27,17 @@ export class VideoCard {
     `Assistir '${this.video().titulo}' no ${this.platformLabel()} (abre em nova aba)`
   );
 
-  readonly hasCover = computed(() => !!this.video().capa_url && !this.imageFailed());
+  readonly resolvedCoverUrl = computed(() => {
+    const raw = this.video().capa_url;
+    if (!raw) return null;
+    // YouTube hqdefault.jpg is 4:3 with black letterbox bars; mqdefault.jpg is native 16:9 without bars.
+    if (this.video().plataforma === 'youtube' && raw.includes('/hqdefault.jpg')) {
+      return raw.replace('/hqdefault.jpg', '/mqdefault.jpg');
+    }
+    return raw;
+  });
+
+  readonly hasCover = computed(() => !!this.resolvedCoverUrl() && !this.imageFailed());
 
   onImageError(): void {
     this.imageFailed.set(true);

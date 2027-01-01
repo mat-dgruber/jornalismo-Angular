@@ -1,4 +1,8 @@
-<article class="video-card" [class.is-instagram]="video().plataforma === 'instagram'">
+<article
+  class="video-card"
+  [class.is-instagram]="video().plataforma === 'instagram'"
+  [class.is-vertical]="video().formato === 'vertical'"
+>
   <a
     class="video-card-link"
     [href]="video().url_video"
@@ -9,7 +13,7 @@
     <div class="video-thumb">
       @if (hasCover()) {
         <img
-          [src]="video().capa_url"
+          [src]="resolvedCoverUrl()"
           alt=""
           loading="lazy"
           decoding="async"
@@ -28,7 +32,9 @@
 
       <div class="video-thumb-overlay" aria-hidden="true">
         <span class="video-play-btn">
-          <i class="pi pi-play-circle"></i>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z" />
+          </svg>
         </span>
       </div>
 
