@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -34,9 +35,16 @@ export class LoginComponent {
       url: '/login',
       robots: 'noindex, nofollow'
     });
-    if (this.route.snapshot.queryParamMap.get('reason') === 'forbidden') {
-      this.errorMessage = 'Sua conta está autenticada, mas não possui permissão de administrador.';
-    }
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const reason = params.get('reason');
+      if (reason === 'forbidden') {
+        this.errorMessage = 'Sua conta está autenticada, mas não possui permissão de administrador.';
+      } else if (reason === 'unavailable') {
+        this.errorMessage = 'Não foi possível validar sua sessão no servidor. Tente novamente.';
+      } else {
+        this.errorMessage = '';
+      }
+    });
   }
 
   async loginEmail() {

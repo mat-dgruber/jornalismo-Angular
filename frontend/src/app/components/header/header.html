@@ -18,6 +18,7 @@
         <a routerLink="/artigos" routerLinkActive="is-active" class="nav-pill">Artigos</a>
         <a routerLink="/materiais" routerLinkActive="is-active" class="nav-pill">Materiais</a>
         <a routerLink="/projetos" routerLinkActive="is-active" class="nav-pill">Projetos</a>
+        <a routerLink="/videos" routerLinkActive="is-active" class="nav-pill">Vídeos</a>
         <a routerLink="/contato" routerLinkActive="is-active" class="nav-pill nav-pill--cta">Contato</a>
       </nav>
     }
@@ -49,12 +50,14 @@
         <a href="#materias" class="mobile-link" (click)="closeMenu()">Artigos</a>
         <a href="#materiais" class="mobile-link" (click)="closeMenu()">Materiais</a>
         <a href="#projetos" class="mobile-link" (click)="closeMenu()">Projetos</a>
+        <a routerLink="/videos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Vídeos</a>
         <a href="#sobre-mim" class="mobile-link" (click)="closeMenu()">Sobre Mim</a>
         <a href="#contato" class="mobile-link mobile-link--cta" (click)="closeMenu()">Entre em Contato</a>
       } @else {
         <a routerLink="/artigos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Artigos</a>
         <a routerLink="/materiais" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Materiais</a>
         <a routerLink="/projetos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Projetos</a>
+        <a routerLink="/videos" routerLinkActive="is-active" class="mobile-link" (click)="closeMenu()">Vídeos</a>
         <a routerLink="/contato" routerLinkActive="is-active" class="mobile-link mobile-link--cta" (click)="closeMenu()">Entre em Contato</a>
       }
     </nav>

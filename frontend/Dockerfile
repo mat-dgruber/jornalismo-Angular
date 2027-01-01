@@ -9,7 +9,8 @@ RUN npm ci --legacy-peer-deps
 
 COPY . .
 
-RUN npm run build -- --configuration=production
+ARG BUILD_CONFIG=production
+RUN npm run build -- "--configuration=${BUILD_CONFIG}"
 
 # Stage 2: Serve the application with Nginx
 FROM nginx:alpine

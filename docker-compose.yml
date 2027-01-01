@@ -18,7 +18,10 @@ services:
       - DB_HOST=db
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        BUILD_CONFIG: ${BUILD_CONFIG:-development}
     container_name: jornalismo-frontend
     ports:
       - "4200:80"
