@@ -5,6 +5,11 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer 2.0.0](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
+
+## [0.3.0 / frontend 0.2.0] - 2027-01-01
+### Adicionado
+- Nova seção **Vídeos & Aparições** (YouTube e Instagram): app Django `videos` com preview de metadados (`oEmbed`/Open Graph) protegido contra SSRF (IP pinning, allowlist estrita, throttle `15/min`), fallback seguro para Instagram sem capa, bloqueio de URL normalizada duplicada, página pública `/videos` com filtros por plataforma e participação, seção na Home e CRUD admin (`/admin/videos`, `/videos/novo`, `/videos/editar/:slug`).
+
 ### Segurança
 - RBAC administrativo estrito no backend (`IsPortalAdmin`, `email_verified=True` para fallback `ADMIN_EMAILS`, `GET /api/auth/me/`).
 - Sanitização XSS server-side com `nh3` nos serializers de `Post`, `Artigo` e `Projeto`.
