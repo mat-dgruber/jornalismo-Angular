@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { DatePickerModule } from 'primeng/datepicker';
+import { CheckboxModule } from 'primeng/checkbox';
+import { SelectModule } from 'primeng/select';
 import {
   Video,
   VideoFormato,
@@ -13,7 +16,15 @@ import { VideoCard } from '../video-card/video-card';
 
 @Component({
   selector: 'app-video-create',
-  imports: [CommonModule, FormsModule, RouterModule, VideoCard],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    DatePickerModule,
+    CheckboxModule,
+    SelectModule,
+    VideoCard,
+  ],
   templateUrl: './video-create.html',
   styleUrl: './video-create.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +34,11 @@ export class VideoCreate implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly previewTrigger$ = new Subject<string>();
+
+  readonly formatoOptions = [
+    { label: 'Horizontal (16:9)', value: 'horizontal' as VideoFormato },
+    { label: 'Vertical (Short / Reel)', value: 'vertical' as VideoFormato },
+  ];
 
   readonly isEditMode = signal(false);
   readonly currentSlug = signal<string | null>(null);
@@ -34,29 +50,28 @@ export class VideoCreate implements OnInit {
 
   readonly urlVideo = signal('');
   readonly titulo = signal('');
-  readonly descricao = signal('');
   readonly plataforma = signal<VideoPlataforma>('youtube');
   readonly formato = signal<VideoFormato>('horizontal');
   readonly thumbnailUrl = signal<string | null>(null);
   readonly existingImageUrl = signal<string | null>(null);
   readonly canalVeiculo = signal('');
-  readonly papel = signal('');
-  readonly dataAparicao = signal(new Date().toISOString().slice(0, 10));
-  readonly destaque = signal(false);
+  readonly dataAparicao = signal<Date>(new Date());
+  readonly destaque = signal(true);
   readonly removerImagem = signal(false);
   readonly selectedFile = signal<File | null>(null);
   readonly localPreviewUrl = signal<string | null>(null);
 
+  readonly formattedDate = computed(() => this.toIsoDate(this.dataAparicao()));
+
   readonly previewVideo = computed<Video>(() => ({
     titulo: this.titulo() || 'Título do vídeo aparecerá aqui',
-    descricao: this.descricao() || 'Descreva como você participou deste vídeo.',
+    descricao: '',
     url_video: this.urlVideo() || 'https://www.youtube.com',
     plataforma: this.plataforma(),
     formato: this.formato(),
     capa_url: this.localPreviewUrl() || (this.removerImagem() ? null : this.existingImageUrl()) || this.thumbnailUrl(),
     canal_veiculo: this.canalVeiculo(),
-    papel: this.papel(),
-    data_aparicao: this.dataAparicao(),
+    data_aparicao: this.formattedDate(),
     destaque: this.destaque(),
   }));
 
@@ -71,7 +86,10 @@ export class VideoCreate implements OnInit {
         switchMap((url) =>
           this.videosService.previewMetadata(url).pipe(
             catchError((err) => {
-              const detail = err?.error?.errors?.[0]?.message || err?.error?.url?.[0] || 'URL inválida ou plataforma não suportada.';
+              const detail =
+                err?.error?.errors?.[0]?.message ||
+                err?.error?.url?.[0] ||
+                'URL inválida ou plataforma não suportada.';
               this.errorMessage.set(detail);
               return of(null);
             })
@@ -111,20 +129,39 @@ export class VideoCreate implements OnInit {
     }
   }
 
+  private formatLocalDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private toIsoDate(value: Date | null): string {
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+      return this.formatLocalDate(new Date());
+    }
+    return this.formatLocalDate(value);
+  }
+
+  private parseLocalDate(isoDate: string | null | undefined): Date {
+    if (!isoDate) return new Date();
+    const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+    if (!year || !month || !day) return new Date();
+    return new Date(year, month - 1, day);
+  }
+
   private loadExisting(slug: string): void {
     this.loadingInitial.set(true);
     this.videosService.getVideo(slug).subscribe({
       next: (video) => {
         this.urlVideo.set(video.url_video);
         this.titulo.set(video.titulo);
-        this.descricao.set(video.descricao);
         this.plataforma.set(video.plataforma);
         this.formato.set(video.formato);
         this.thumbnailUrl.set(video.thumbnail_url || null);
         this.existingImageUrl.set(video.imagem || (video.plataforma === 'instagram' ? video.capa_url || null : null));
         this.canalVeiculo.set(video.canal_veiculo || '');
-        this.papel.set(video.papel || '');
-        this.dataAparicao.set(video.data_aparicao);
+        this.dataAparicao.set(this.parseLocalDate(video.data_aparicao));
         this.destaque.set(video.destaque);
         this.loadingInitial.set(false);
       },
@@ -167,20 +204,28 @@ export class VideoCreate implements OnInit {
 
   onSubmit(): void {
     if (this.saving()) return;
-    if (!this.urlVideo().trim() || !this.titulo().trim() || !this.descricao().trim() || !this.dataAparicao()) {
-      this.errorMessage.set('Preencha link, título, descrição e data da aparição.');
+    const dateValue = this.dataAparicao();
+    if (
+      !this.urlVideo().trim() ||
+      !this.titulo().trim() ||
+      !(dateValue instanceof Date) ||
+      Number.isNaN(dateValue.getTime())
+    ) {
+      this.errorMessage.set('Preencha link, título e uma data da aparição válida.');
       return;
     }
 
     const formData = new FormData();
     formData.append('url_video', this.urlVideo().trim());
     formData.append('titulo', this.titulo().trim());
-    formData.append('descricao', this.descricao().trim());
+    if (!this.isEditMode()) {
+      formData.append('descricao', '');
+      formData.append('papel', '');
+    }
     formData.append('plataforma', this.plataforma());
     formData.append('formato', this.formato());
     formData.append('canal_veiculo', this.canalVeiculo().trim());
-    formData.append('papel', this.papel().trim());
-    formData.append('data_aparicao', this.dataAparicao());
+    formData.append('data_aparicao', this.formatLocalDate(dateValue));
     formData.append('destaque', String(this.destaque()));
 
     if (this.plataforma() === 'youtube' && this.thumbnailUrl()) {

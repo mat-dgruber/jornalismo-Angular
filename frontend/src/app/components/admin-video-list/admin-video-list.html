@@ -30,7 +30,6 @@
           <tr>
             <th>Vídeo</th>
             <th>Plataforma</th>
-            <th>Papel</th>
             <th>Data</th>
             <th>Destaque</th>
             <th class="col-actions">Ações</th>
@@ -53,7 +52,6 @@
                   <span class="badge badge-vertical">{{ video.plataforma === 'youtube' ? 'Short' : 'Reel' }}</span>
                 }
               </td>
-              <td>{{ video.papel || '—' }}</td>
               <td class="tabular">{{ video.data_aparicao | date: 'dd/MM/yyyy' }}</td>
               <td>{{ video.destaque ? 'Sim' : 'Não' }}</td>
               <td class="col-actions">

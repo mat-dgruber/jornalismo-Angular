@@ -1,13 +1,15 @@
-<section class="section-editorial video-create-page">
-  <header class="form-header">
+<section class="admin-page admin-page--narrow video-create-page">
+  <header class="admin-page-header">
     <div>
-      <span class="section-eyebrow">Administração</span>
+      <span class="section-eyebrow">Administração • Audiovisual</span>
       <h1 class="section-title">{{ isEditMode() ? 'Editar Vídeo' : 'Novo Vídeo' }}</h1>
       <p class="section-lead">
-        Cole o link do YouTube ou Instagram para buscar título e capa automaticamente, depois conte como foi sua participação.
+        Cole o link do YouTube ou Instagram para buscar título e capa automaticamente.
       </p>
     </div>
-    <a routerLink="/admin/videos" class="btn btn-outline">Voltar</a>
+    <div class="admin-header-actions">
+      <a routerLink="/admin/videos" class="btn btn-outline">← Voltar</a>
+    </div>
   </header>
 
   @if (errorMessage()) {
@@ -22,145 +24,139 @@
     <p aria-busy="true">Carregando vídeo...</p>
   } @else {
     <div class="video-editor-grid">
-      <form class="video-form" (ngSubmit)="onSubmit()">
-        <div class="field-group">
-          <label for="url_video">Link do vídeo (YouTube ou Instagram) *</label>
-          <div class="url-fetch-row">
-            <input
-              id="url_video"
-              name="url_video"
-              type="url"
-              required
-              placeholder="https://www.youtube.com/watch?v=... ou https://www.instagram.com/reel/..."
-              [ngModel]="urlVideo()"
-              (ngModelChange)="urlVideo.set($event)"
-            />
-            <button
-              type="button"
-              class="btn btn-outline"
-              [disabled]="fetchingPreview()"
-              (click)="fetchPreview()"
-            >
-              {{ fetchingPreview() ? 'Buscando...' : 'Buscar dados' }}
-            </button>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label for="titulo">Título *</label>
-          <input
-            id="titulo"
-            name="titulo"
-            type="text"
-            maxlength="200"
-            required
-            placeholder="Título preenchido automaticamente ou personalizado"
-            [ngModel]="titulo()"
-            (ngModelChange)="titulo.set($event)"
-          />
-        </div>
-
-        <div class="field-group">
-          <label for="descricao">Descrição da sua participação *</label>
-          <textarea
-            id="descricao"
-            name="descricao"
-            rows="4"
-            required
-            placeholder="Explique o que você fez, apresentou ou comentou neste vídeo."
-            [ngModel]="descricao()"
-            (ngModelChange)="descricao.set($event)"
-          ></textarea>
-        </div>
-
-        <div class="field-row">
+      <div class="admin-form-card">
+        <form class="admin-form" (ngSubmit)="onSubmit()">
           <div class="field-group">
-            <label for="canal_veiculo">Canal / Veículo</label>
+            <label for="url_video" class="form-label">Link do vídeo (YouTube ou Instagram) *</label>
+            <div class="url-fetch-row">
+              <input
+                id="url_video"
+                name="url_video"
+                type="url"
+                required
+                class="form-input"
+                placeholder="https://www.youtube.com/watch?v=... ou https://www.instagram.com/reel/..."
+                [ngModel]="urlVideo()"
+                (ngModelChange)="urlVideo.set($event)"
+              />
+              <button
+                type="button"
+                class="btn btn-outline"
+                [disabled]="fetchingPreview()"
+                (click)="fetchPreview()"
+              >
+                {{ fetchingPreview() ? 'Buscando...' : 'Buscar dados' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="titulo" class="form-label">Título *</label>
+            <input
+              id="titulo"
+              name="titulo"
+              type="text"
+              maxlength="200"
+              required
+              class="form-input"
+              placeholder="Título preenchido automaticamente ou personalizado"
+              [ngModel]="titulo()"
+              (ngModelChange)="titulo.set($event)"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="canal_veiculo" class="form-label">Canal / Veículo</label>
             <input
               id="canal_veiculo"
               name="canal_veiculo"
               type="text"
               maxlength="120"
+              class="form-input"
               placeholder="Ex.: TV Novo Tempo, Podcast X"
               [ngModel]="canalVeiculo()"
               (ngModelChange)="canalVeiculo.set($event)"
             />
           </div>
 
-          <div class="field-group">
-            <label for="papel">Papel / Participação</label>
-            <input
-              id="papel"
-              name="papel"
-              type="text"
-              maxlength="80"
-              placeholder="Ex.: Entrevistada, Repórter, Apresentadora"
-              [ngModel]="papel()"
-              (ngModelChange)="papel.set($event)"
-            />
-          </div>
-        </div>
+          <div class="admin-form-row">
+            <div class="field-group">
+              <label for="data_aparicao" class="form-label">Data da aparição *</label>
+              <p-datepicker
+                inputId="data_aparicao"
+                name="data_aparicao"
+                dateFormat="dd/mm/yy"
+                [showIcon]="true"
+                [required]="true"
+                iconDisplay="input"
+                styleClass="w-full"
+                inputStyleClass="form-input"
+                [ngModel]="dataAparicao()"
+                (ngModelChange)="dataAparicao.set($event)"
+              ></p-datepicker>
+            </div>
 
-        <div class="field-row">
-          <div class="field-group">
-            <label for="data_aparicao">Data da aparição *</label>
-            <input
-              id="data_aparicao"
-              name="data_aparicao"
-              type="date"
-              required
-              [ngModel]="dataAparicao()"
-              (ngModelChange)="dataAparicao.set($event)"
-            />
+            <div class="field-group">
+              <label for="formato" class="form-label">Formato</label>
+              <p-select
+                inputId="formato"
+                name="formato"
+                [options]="formatoOptions"
+                optionLabel="label"
+                optionValue="value"
+                styleClass="w-full"
+                [ngModel]="formato()"
+                (ngModelChange)="formato.set($event)"
+              ></p-select>
+            </div>
           </div>
 
           <div class="field-group">
-            <label for="formato">Formato</label>
-            <select
-              id="formato"
-              name="formato"
-              [ngModel]="formato()"
-              (ngModelChange)="formato.set($event)"
-            >
-              <option value="horizontal">Horizontal (16:9)</option>
-              <option value="vertical">Vertical (Short / Reel)</option>
-            </select>
+            <label for="imagem" class="form-label">Capa manual (opcional — recomendada se o Instagram bloquear)</label>
+            <div class="admin-file-row">
+              <input
+                #videoCoverInput
+                id="imagem"
+                name="imagem"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="admin-file-input"
+                (change)="onFileSelected($event)"
+              />
+              <button type="button" class="admin-file-btn" (click)="videoCoverInput.click()">
+                <i class="pi pi-upload" aria-hidden="true"></i>
+                <span>Escolher Capa</span>
+              </button>
+              <span class="admin-file-name" aria-live="polite">
+                {{ selectedFile() ? selectedFile()!.name : 'Nenhum arquivo selecionado' }}
+              </span>
+            </div>
+            @if (existingImageUrl() && !removerImagem()) {
+              <button type="button" class="btn-link" (click)="toggleRemoveImage()">
+                Remover capa atual
+              </button>
+            }
           </div>
-        </div>
 
-        <div class="field-group">
-          <label for="imagem">Capa manual (opcional — recomendada se o Instagram bloquear)</label>
-          <input
-            id="imagem"
-            name="imagem"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            (change)="onFileSelected($event)"
-          />
-          @if (existingImageUrl() && !removerImagem()) {
-            <button type="button" class="btn-link" (click)="toggleRemoveImage()">
-              Remover capa atual
+          <div class="checkbox-field">
+            <p-checkbox
+              inputId="destaque"
+              name="destaque"
+              [binary]="true"
+              [ngModel]="destaque()"
+              (ngModelChange)="destaque.set($event)"
+            ></p-checkbox>
+            <label for="destaque">Destacar na página inicial (Home)</label>
+          </div>
+
+          <div class="admin-form-footer">
+            <a routerLink="/admin/videos" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn" [disabled]="saving()">
+              {{ saving() ? 'Salvando...' : (isEditMode() ? 'Salvar alterações' : 'Publicar vídeo') }}
             </button>
-          }
-        </div>
-
-        <label class="checkbox-field">
-          <input
-            type="checkbox"
-            name="destaque"
-            [ngModel]="destaque()"
-            (ngModelChange)="destaque.set($event)"
-          />
-          <span>Destacar na página inicial (Home)</span>
-        </label>
-
-        <div class="form-actions">
-          <button type="submit" class="btn" [disabled]="saving()">
-            {{ saving() ? 'Salvando...' : (isEditMode() ? 'Salvar alterações' : 'Publicar vídeo') }}
-          </button>
-          <a routerLink="/admin/videos" class="btn btn-outline">Cancelar</a>
-        </div>
-      </form>
+          </div>
+        </form>
+      </div>
 
       <aside class="video-preview-panel" aria-label="Pré-visualização do card">
         <span class="preview-label">Preview no site</span>
