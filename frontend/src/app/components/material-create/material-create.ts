@@ -7,6 +7,7 @@ import {
   FormsModule,
 } from '@angular/forms';
 import { MateriaisService } from '../../services/materiais.service';
+import { extractProblemMessage } from '../../utils/problem-details';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { SelectModule } from 'primeng/select';
@@ -46,6 +47,18 @@ export class MaterialCreate {
 
   selectedImage: File | null = null;
   selectedFile: File | null = null;
+  imagePreviewUrl: string | null = null;
+  existingImageUrl: string | null = null;
+
+  get previewCoverUrl(): string | null {
+    return this.imagePreviewUrl || this.existingImageUrl;
+  }
+
+  get previewCategoryLabel(): string {
+    const val = this.materialForm.get('category')?.value;
+    const found = this.categories.find((c) => c.value === val);
+    return found ? found.label : 'Categoria';
+  }
 
   materialForm: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
@@ -63,6 +76,11 @@ export class MaterialCreate {
     if (file) {
       this.selectedImage = file;
       this.materialForm.patchValue({ image: file });
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.imagePreviewUrl = String(reader.result);
+      };
+      reader.readAsDataURL(file);
     }
   }
 
@@ -101,6 +119,7 @@ export class MaterialCreate {
         price: material.price,
         external_link: material.external_link,
       });
+      this.existingImageUrl = material.image || null;
       // Note: Image and File are not patched directly as inputs are file type
     });
   }
@@ -163,7 +182,7 @@ export class MaterialCreate {
           errorDetails =
             'Sua sessão expirou ou você não tem permissão para realizar esta ação. Por favor, faça login novamente.';
         } else {
-          errorDetails = JSON.stringify(err.error) || err.message;
+          errorDetails = extractProblemMessage(err, 'Não foi possível salvar o material.');
         }
 
         this.router.navigate(['/admin/erro'], {
