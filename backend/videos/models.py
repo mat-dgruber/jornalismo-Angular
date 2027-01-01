@@ -50,10 +50,10 @@ class Video(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = generate_unique_slug(Video, self.titulo, pk=self.pk)
+            self.slug = generate_unique_slug(Video, self.titulo, pk=self.pk)  # ty: ignore[invalid-assignment]
         if self.plataforma == 'instagram':
             # Never persist expiring Instagram CDN URLs as permanent thumbnails.
-            self.thumbnail_url = None
+            self.thumbnail_url = None  # ty: ignore[invalid-assignment]
         convert_image_field_to_webp(self.imagem)
         super().save(*args, **kwargs)
 

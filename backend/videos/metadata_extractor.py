@@ -77,9 +77,13 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self._pinned_ip = pinned_ip
 
     def connect(self):
-        raw_sock = socket.create_connection((self._pinned_ip, self.port), self.timeout, self.source_address)
+        raw_sock = socket.create_connection(
+            (self._pinned_ip, self.port),
+            self.timeout,
+            self.source_address,  # ty: ignore[missing-attribute]
+        )
         try:
-            self.sock = self._context.wrap_socket(raw_sock, server_hostname=self.host)
+            self.sock = self._context.wrap_socket(raw_sock, server_hostname=self.host)  # ty: ignore[missing-attribute]
         except Exception:
             raw_sock.close()
             raise
@@ -111,7 +115,9 @@ def _resolve_and_validate_ip(hostname: str) -> str:
         if validated_ip is None:
             validated_ip = ip_str
 
-    return validated_ip  # type: ignore[return-value]
+    if validated_ip is None:
+        raise UnsafeUrlError(f"Nenhum endereço IP válido para '{hostname}'.")
+    return str(validated_ip)
 
 
 def _is_allowed_page_host(hostname: str | None) -> bool:

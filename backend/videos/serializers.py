@@ -41,14 +41,14 @@ class VideoSerializer(serializers.ModelSerializer):
     def get_capa_url(self, obj: Video) -> str | None:
         if obj.imagem:
             try:
-                url = obj.imagem.url
+                url = obj.imagem.url  # ty: ignore[missing-attribute]
                 request = self.context.get('request')
                 if request and url.startswith('/'):
                     return request.build_absolute_uri(url)
                 return url
             except (OSError, ValueError):
                 return None
-        return obj.thumbnail_url or None
+        return str(obj.thumbnail_url) if obj.thumbnail_url else None
 
     def validate_url_video(self, value: str) -> str:
         try:
@@ -56,7 +56,7 @@ class VideoSerializer(serializers.ModelSerializer):
         except ValueError as exc:
             raise serializers.ValidationError(str(exc)) from exc
 
-        qs = Video.objects.filter(url_video=normalized.url_normalizada)
+        qs = Video.objects.filter(url_video=normalized.url_normalizada)  # ty: ignore[missing-attribute]
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():

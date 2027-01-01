@@ -8,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from PIL import Image
 from rest_framework import status
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APITestCase
 
 from .metadata_extractor import (
     UnsafeUrlError,
@@ -118,7 +118,9 @@ class VideoSsrfProtectionTests(TestCase):
         self.assertIsNotNone(preview.aviso)
 
 
-class VideoApiTests(TestCase):
+class VideoApiTests(APITestCase):
+    client: APIClient
+
     def setUp(self):
         self.client = APIClient()
         self.admin = User.objects.create_superuser(
@@ -126,7 +128,7 @@ class VideoApiTests(TestCase):
             email="admin@example.com",
             password=None,
         )
-        self.yt_video = Video.objects.create(
+        self.yt_video = Video.objects.create(  # ty: ignore[missing-attribute]
             titulo="Reportagem TV",
             descricao="Participação como repórter na cobertura especial.",
             url_video="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -138,7 +140,7 @@ class VideoApiTests(TestCase):
             data_aparicao=date(2026, 5, 10),
             destaque=True,
         )
-        self.ig_video = Video.objects.create(
+        self.ig_video = Video.objects.create(  # ty: ignore[missing-attribute]
             titulo="Reel Bastidores",
             descricao="Bastidores da cobertura em evento universitário.",
             url_video="https://www.instagram.com/reel/C9xAbCdEf12/",

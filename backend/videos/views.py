@@ -18,7 +18,7 @@ class VideoPreviewThrottle(UserRateThrottle):
 
 
 class VideoViewSet(viewsets.ModelViewSet):
-    queryset = Video.objects.all()
+    queryset = Video.objects.all()  # ty: ignore[missing-attribute]
     serializer_class = VideoSerializer
     lookup_field = 'slug'
 
