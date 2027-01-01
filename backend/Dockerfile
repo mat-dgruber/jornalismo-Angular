@@ -8,6 +8,7 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV UV_PYTHON_INSTALL_DIR=/opt/uv/python
 
 # Instala dependências primeiro para aproveitar cache de layers
 COPY pyproject.toml uv.lock* /app/
@@ -21,7 +22,8 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 # Coleta arquivos estáticos no build (sem escrita em runtime)
 RUN SECRET_KEY=build-collectstatic-only DATABASE_URL=sqlite:///:memory: python manage.py collectstatic --noinput \
-    && chown -R appuser:appuser /app
+    && chown -R appuser:appuser /app \
+    && chmod -R a+rX /opt/uv
 
 USER appuser
 
