@@ -249,3 +249,18 @@ class VideoApiTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data["titulo"], "Título YT")
         self.assertEqual(res.data["plataforma"], "youtube")
+
+    def test_create_video_allows_empty_descricao(self):
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.post(
+            "/api/videos/",
+            {
+                "titulo": "Vídeo Sem Descrição",
+                "descricao": "",
+                "url_video": "https://www.youtube.com/watch?v=XyZ12345678",
+                "data_aparicao": "2026-08-01",
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data["descricao"], "")

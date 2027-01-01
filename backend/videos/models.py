@@ -16,7 +16,7 @@ class Video(models.Model):
     ]
 
     titulo = models.CharField(max_length=200, verbose_name="Título")
-    descricao = models.TextField(verbose_name="Descrição")
+    descricao = models.TextField(blank=True, default="", verbose_name="Descrição")
     url_video = models.URLField(max_length=500, unique=True, verbose_name="URL do Vídeo")
     plataforma = models.CharField(max_length=20, choices=PLATAFORMA_CHOICES, verbose_name="Plataforma")
     formato = models.CharField(
