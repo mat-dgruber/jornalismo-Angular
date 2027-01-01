@@ -3,11 +3,12 @@ import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Header } from './components/header/header';
 import { Footer } from './components/footer/footer';
+import { ToastModule } from 'primeng/toast';
 import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, CommonModule, Header, Footer],
+  imports: [RouterOutlet, CommonModule, Header, Footer, ToastModule],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

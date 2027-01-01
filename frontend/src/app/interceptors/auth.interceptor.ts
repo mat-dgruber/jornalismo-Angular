@@ -1,6 +1,6 @@
 // MARK: - Imports & Dependencies
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { Auth, idToken, authState } from '@angular/fire/auth';
 import { Router } from '@angular/router';
 import { catchError, switchMap, take, filter, timeout } from 'rxjs/operators';
@@ -25,6 +25,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // MARK: - Injected Dependencies
   const auth = inject(Auth);
   const router = inject(Router);
+  const injector = inject(EnvironmentInjector);
 
   // MARK: - Token Resolution & Request Mutation
   // Aguarda a inicialização do Firebase Auth para obter o estado do usuário corrente.
@@ -37,7 +38,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       // Obtém o token JWT atualizado do usuário autenticado com limite de timeout
-      return idToken(auth).pipe(
+      return runInInjectionContext(injector, () => idToken(auth)).pipe(
         filter((token): token is string => token !== null),
         take(1),
         timeout({

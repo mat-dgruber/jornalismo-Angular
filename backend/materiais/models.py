@@ -24,7 +24,7 @@ ALLOWED_MATERIAL_EXTENSIONS = [
 
 # Create your models here.
 class Material(models.Model):
-    name = models.CharField(max_length=50, verbose_name="Nome")
+    name = models.CharField(max_length=200, verbose_name="Nome")
     description = models.TextField(verbose_name="Descrição")
     file = models.FileField(
         upload_to="materiais",

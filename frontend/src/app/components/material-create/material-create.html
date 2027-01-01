@@ -1,4 +1,4 @@
-<section class="admin-page admin-page--narrow">
+<section class="admin-page material-create-page">
   <header class="admin-page-header">
     <div>
       <span class="section-eyebrow">Administração • Downloads</span>
@@ -9,6 +9,7 @@
     </div>
   </header>
 
+  <div class="material-editor-grid">
   <div class="admin-form-card">
     <form [formGroup]="materialForm" (ngSubmit)="onSubmit()" class="admin-form" novalidate>
       <div>
@@ -141,5 +142,56 @@
         </button>
       </div>
     </form>
+  </div>
+
+  <aside class="material-preview-panel" aria-label="Pré-visualização do card">
+    <span class="preview-label">Preview no site</span>
+    <article class="material-page-card preview-card">
+      <div class="material-card-top">
+        <span class="material-badge" [class.is-paid]="materialForm.get('type')?.value !== 'gratuito'">
+          {{
+            materialForm.get('type')?.value === 'gratuito'
+              ? 'Gratuito'
+              : (materialForm.get('price')?.value ? (materialForm.get('price')?.value | currency: 'BRL') : 'Pago')
+          }}
+        </span>
+        <span class="material-cat">{{ previewCategoryLabel }}</span>
+      </div>
+
+      @if (previewCoverUrl) {
+        <div class="material-cover-frame">
+          <img
+            [src]="previewCoverUrl"
+            [alt]="materialForm.get('name')?.value || 'Capa do material'"
+            class="material-cover-img"
+          />
+        </div>
+      } @else {
+        <div class="preview-cover-placeholder" aria-hidden="true">
+          <i class="pi pi-image"></i>
+          <span>Capa do material</span>
+        </div>
+      }
+
+      <h2 class="material-title">
+        {{ materialForm.get('name')?.value || 'Nome do material aparecerá aqui' }}
+      </h2>
+      <p class="material-page-desc">
+        {{ materialForm.get('description')?.value || 'A descrição do seu material aparecerá aqui.' }}
+      </p>
+
+      <div class="material-page-actions">
+        <span class="btn btn-full preview-btn-static">
+          @if (materialForm.get('type')?.value === 'gratuito') {
+            <span>Baixar Gratuitamente</span>
+            <span aria-hidden="true">↓</span>
+          } @else {
+            <span>Adquirir Material</span>
+            <span aria-hidden="true">↗</span>
+          }
+        </span>
+      </div>
+    </article>
+  </aside>
   </div>
 </section>

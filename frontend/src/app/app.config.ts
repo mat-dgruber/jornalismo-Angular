@@ -18,6 +18,7 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { providePrimeNG } from 'primeng/config';
 import Lara from '@primeuix/themes/lara';
 import { definePreset } from '@primeuix/themes';
+import { MessageService } from 'primeng/api';
 import { environment } from '../environments/environment';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { resilienceInterceptor } from './interceptors/resilience.interceptor';
@@ -96,6 +97,7 @@ export const appConfig: ApplicationConfig = {
     provideStorage(() => getStorage()),
     provideAnalytics(() => getAnalytics()),
     ScreenTrackingService,
-    UserTrackingService
+    UserTrackingService,
+    MessageService
   ]
 };

@@ -39,8 +39,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
   display: block;
+}
+
+.video-card.is-vertical .video-thumb img {
+  object-position: top center;
 }
 
 .video-thumb-placeholder {
@@ -69,12 +73,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08));
-  opacity: 0.9;
+  background: rgba(0, 0, 0, 0.12);
+  opacity: 0;
   transition: opacity 200ms ease;
 }
 
-.video-card:hover .video-thumb-overlay {
+.video-card:hover .video-thumb-overlay,
+.video-card-link:focus-visible .video-thumb-overlay {
   opacity: 1;
 }
 
@@ -85,13 +90,10 @@
   width: 52px;
   height: 52px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(17, 17, 17, 0.78);
   color: #fff;
   backdrop-filter: blur(4px);
-}
-
-.video-play-btn i {
-  font-size: 1.75rem;
+  padding-left: 3px;
 }
 
 .video-badges {
@@ -117,7 +119,7 @@
 }
 
 .video-badge-format {
-  background: rgba(139, 30, 36, 0.92);
+  background: rgba(74, 37, 69, 0.92);
 }
 
 .video-body {
@@ -186,7 +188,7 @@
   gap: 0.4rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--accent, #8b1e24);
+  color: var(--plum, #4a2545);
 }
 
 @media (prefers-reduced-motion: reduce) {
