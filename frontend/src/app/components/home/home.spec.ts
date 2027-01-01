@@ -8,6 +8,7 @@ import { BlogService } from '../../services/blog.service';
 import { MateriaisService } from '../../services/materiais.service';
 import { ArtigosService } from '../../services/artigos.service';
 import { ProjetosService } from '../../services/projetos.service';
+import { VideosService } from '../../services/videos.service';
 import { SeoService } from '../../services/seo.service';
 
 describe('HomeComponent', () => {
@@ -35,6 +36,7 @@ describe('HomeComponent', () => {
     const materiaisServiceMock = { getMateriais: () => of(mockMateriais) };
     const artigosServiceMock = { getArtigos: () => of(mockArtigos) };
     const projetosServiceMock = { getProjetos: () => of(mockProjetos) };
+    const videosServiceMock = { getVideos: () => of([]) };
 
     await TestBed.configureTestingModule({
       imports: [Home],
@@ -47,6 +49,7 @@ describe('HomeComponent', () => {
         { provide: MateriaisService, useValue: materiaisServiceMock },
         { provide: ArtigosService, useValue: artigosServiceMock },
         { provide: ProjetosService, useValue: projetosServiceMock },
+        { provide: VideosService, useValue: videosServiceMock },
         { provide: SeoService, useValue: seoServiceSpy }
       ]
     }).compileComponents();
