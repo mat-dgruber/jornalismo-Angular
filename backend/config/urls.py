@@ -42,6 +42,7 @@ urlpatterns = [
     path('api/', include('materiais.urls')),
     path('api/artigos/', include('artigos.urls')),
     path('api/projetos/', include('projetos.urls')),
+    path('api/videos/', include('videos.urls')),
     path('api/admin/usage/', include('config.api_urls')),
 ]
 

@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [tool.coverage.run]
-source = ["artigos", "blog", "config", "materiais", "projetos"]
+source = ["artigos", "blog", "config", "materiais", "projetos", "videos"]
 
 [tool.coverage.report]
 fail_under = 80
@@ -32,7 +32,7 @@ show_missing = true
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["tests.py", "test_*.py"]
-testpaths = ["artigos", "blog", "config", "materiais", "projetos", "tests"]
+testpaths = ["artigos", "blog", "config", "materiais", "projetos", "videos", "tests"]
 addopts = "--strict-markers"
 markers = [
     "unit: unit tests with no external dependencies",
@@ -66,10 +66,10 @@ max-complexity = 10
 "config/urls.py" = ["BLE001"]
 
 [tool.importlinter]
-root_packages = ["artigos", "blog", "materiais", "projetos"]
+root_packages = ["artigos", "blog", "materiais", "projetos", "videos"]
 
 [[tool.importlinter.contracts]]
 name = "Camadas por modulo (ddd-pragmatico)"
 type = "layers"
-containers = ["artigos", "blog", "materiais", "projetos"]
+containers = ["artigos", "blog", "materiais", "projetos", "videos"]
 layers = ["urls | admin", "views", "use_cases | serializers", "models"]

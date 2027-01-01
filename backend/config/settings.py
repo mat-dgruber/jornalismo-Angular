@@ -117,6 +117,7 @@ INSTALLED_APPS = [
     'materiais',
     'artigos',
     'projetos',
+    'videos',
     'config',
 ]
 
