@@ -19,6 +19,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'admin/posts', renderMode: RenderMode.Client },
   { path: 'admin/artigos', renderMode: RenderMode.Client },
   { path: 'admin/projetos', renderMode: RenderMode.Client },
+  { path: 'admin/videos', renderMode: RenderMode.Client },
   { path: 'admin/sucesso', renderMode: RenderMode.Client },
   { path: 'admin/erro', renderMode: RenderMode.Client },
 
@@ -33,6 +34,9 @@ export const serverRoutes: ServerRoute[] = [
 
   { path: 'projetos/novo', renderMode: RenderMode.Client },
   { path: 'projetos/editar/:slug', renderMode: RenderMode.Client },
+
+  { path: 'videos/novo', renderMode: RenderMode.Client },
+  { path: 'videos/editar/:slug', renderMode: RenderMode.Client },
 
   // Rotas dinâmicas públicas (buscar parâmetros gerados no routes.txt)
   { 

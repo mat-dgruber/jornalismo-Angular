@@ -1,0 +1,77 @@
+<article class="video-card" [class.is-instagram]="video().plataforma === 'instagram'">
+  <a
+    class="video-card-link"
+    [href]="video().url_video"
+    target="_blank"
+    rel="noopener noreferrer"
+    [attr.aria-label]="ariaLabel()"
+  >
+    <div class="video-thumb">
+      @if (hasCover()) {
+        <img
+          [src]="video().capa_url"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          (error)="onImageError()"
+        />
+      } @else {
+        <div class="video-thumb-placeholder" aria-hidden="true">
+          <i
+            class="pi"
+            [class.pi-youtube]="video().plataforma === 'youtube'"
+            [class.pi-instagram]="video().plataforma === 'instagram'"
+          ></i>
+          <span>{{ platformLabel() }}</span>
+        </div>
+      }
+
+      <div class="video-thumb-overlay" aria-hidden="true">
+        <span class="video-play-btn">
+          <i class="pi pi-play-circle"></i>
+        </span>
+      </div>
+
+      <div class="video-badges">
+        <span class="video-badge video-badge-platform">
+          <i
+            class="pi"
+            [class.pi-youtube]="video().plataforma === 'youtube'"
+            [class.pi-instagram]="video().plataforma === 'instagram'"
+            aria-hidden="true"
+          ></i>
+          {{ platformLabel() }}
+        </span>
+        @if (formatBadge()) {
+          <span class="video-badge video-badge-format">{{ formatBadge() }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="video-body">
+      <div class="video-meta">
+        @if (video().papel) {
+          <span class="video-role">{{ video().papel }}</span>
+        }
+        @if (video().data_aparicao) {
+          <time class="video-date" [attr.datetime]="video().data_aparicao">
+            {{ video().data_aparicao | date: 'dd/MM/yyyy' }}
+          </time>
+        }
+      </div>
+
+      <h3 class="video-title">{{ video().titulo }}</h3>
+
+      @if (video().canal_veiculo) {
+        <p class="video-channel">{{ video().canal_veiculo }}</p>
+      }
+
+      <p class="video-desc">{{ video().descricao }}</p>
+
+      <span class="video-cta">
+        Abrir no {{ platformLabel() }}
+        <i class="pi pi-external-link" aria-hidden="true"></i>
+      </span>
+    </div>
+  </a>
+</article>

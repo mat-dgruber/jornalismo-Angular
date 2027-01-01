@@ -553,7 +553,37 @@
   </div>
 </section>
 
-<!-- 5. BLOG / ENSAIOS (Preservação sem Regressão) -->
+<!-- 5. VÍDEOS & APARIÇÕES -->
+@if (isLoadingVideos || recentVideos.length > 0) {
+  <section id="videos" class="section-editorial reveal">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">Audiovisual</span>
+        <h2 class="section-title">Vídeos &amp; Aparições</h2>
+      </div>
+      <a routerLink="/videos" class="btn btn-outline">Ver todos os vídeos →</a>
+    </div>
+
+    @if (isLoadingVideos) {
+      <div class="home-videos-grid" aria-busy="true">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="video-home-skeleton">
+            <p-skeleton height="180px" borderRadius="16px" styleClass="mb-2"></p-skeleton>
+            <p-skeleton width="75%" height="1.2rem"></p-skeleton>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="home-videos-grid">
+        @for (video of recentVideos; track video.slug || video.id) {
+          <app-video-card [video]="video" />
+        }
+      </div>
+    }
+  </section>
+}
+
+<!-- 6. BLOG / ENSAIOS (Preservação sem Regressão) -->
 @if (isLoadingPosts || recentPosts.length > 0) {
   <section id="blog" class="section-editorial reveal">
     <div class="section-header">

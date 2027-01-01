@@ -1,0 +1,81 @@
+<section class="section-editorial admin-video-list">
+  <header class="admin-list-header">
+    <div>
+      <span class="section-eyebrow">Administração</span>
+      <h1 class="section-title">Vídeos & Aparições</h1>
+      <p class="section-lead">Gerencie entrevistas, reportagens, podcasts e Reels exibidos no portal.</p>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/admin" class="btn btn-outline">Voltar ao Painel</a>
+      <a routerLink="/videos/novo" class="btn">+ Novo Vídeo</a>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="admin-alert" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="admin-status" aria-busy="true">Carregando vídeos...</p>
+  } @else if (videos().length === 0) {
+    <div class="admin-empty">
+      <p>Nenhum vídeo cadastrado ainda.</p>
+      <a routerLink="/videos/novo" class="btn">Adicionar primeiro vídeo</a>
+    </div>
+  } @else {
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Vídeo</th>
+            <th>Plataforma</th>
+            <th>Papel</th>
+            <th>Data</th>
+            <th>Destaque</th>
+            <th class="col-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (video of videos(); track video.slug || video.id) {
+            <tr>
+              <td>
+                <div class="video-cell">
+                  <strong>{{ video.titulo }}</strong>
+                  @if (video.canal_veiculo) {
+                    <span>{{ video.canal_veiculo }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <span class="badge">{{ video.plataforma === 'youtube' ? 'YouTube' : 'Instagram' }}</span>
+                @if (video.formato === 'vertical') {
+                  <span class="badge badge-vertical">{{ video.plataforma === 'youtube' ? 'Short' : 'Reel' }}</span>
+                }
+              </td>
+              <td>{{ video.papel || '—' }}</td>
+              <td class="tabular">{{ video.data_aparicao | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ video.destaque ? 'Sim' : 'Não' }}</td>
+              <td class="col-actions">
+                <a [href]="video.url_video" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                  Abrir
+                </a>
+                <a [routerLink]="['/videos/editar', video.slug]" class="btn btn-outline btn-sm">
+                  Editar
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  [disabled]="deletingSlug() === video.slug"
+                  (click)="deleteVideo(video)"
+                >
+                  {{ deletingSlug() === video.slug ? 'Removendo...' : 'Excluir' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

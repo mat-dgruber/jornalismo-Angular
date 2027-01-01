@@ -2,3 +2,15 @@
 :host {
   display: block;
 }
+
+.home-videos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 1.5rem;
+}
+
+.video-home-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

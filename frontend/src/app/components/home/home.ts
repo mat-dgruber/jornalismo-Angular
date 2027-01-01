@@ -21,6 +21,8 @@ import { Post } from '../../services/post.model';
 import { MateriaisService, Material } from '../../services/materiais.service';
 import { ArtigosService, Artigo } from '../../services/artigos.service';
 import { ProjetosService, Projeto } from '../../services/projetos.service';
+import { VideosService, Video } from '../../services/videos.service';
+import { VideoCard } from '../video-card/video-card';
 import { SeoService } from '../../services/seo.service';
 
 interface Article {
@@ -39,7 +41,8 @@ interface Article {
     ReactiveFormsModule,
     SkeletonModule,
     DialogModule,
-    ButtonModule
+    ButtonModule,
+    VideoCard
   ],
   templateUrl: './home.html',
   styleUrls: ['./home.css']
@@ -51,6 +54,7 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   private materiaisService = inject(MateriaisService);
   private artigosService = inject(ArtigosService);
   private projetosService = inject(ProjetosService);
+  private videosService = inject(VideosService);
   private seoService = inject(SeoService);
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
@@ -65,11 +69,13 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   recentMaterials: Material[] = [];
   recentArticles: Artigo[] = [];
   recentProjects: Projeto[] = [];
+  recentVideos: Video[] = [];
 
   isLoadingPosts = true;
   isLoadingMaterials = true;
   isLoadingArticles = true;
   isLoadingProjects = true;
+  isLoadingVideos = true;
 
   articlesError = false;
   materialsError = false;
@@ -176,6 +182,7 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
     this.loadMaterials();
     this.loadArticles();
     this.loadProjects();
+    this.loadVideos();
   }
 
   ngAfterViewInit(): void {
@@ -264,6 +271,19 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
       error: () => {
         this.projectsError = true;
         this.isLoadingProjects = false;
+      }
+    });
+  }
+
+  loadVideos(): void {
+    this.isLoadingVideos = true;
+    this.videosService.getVideos({ limit: 4, priorizar_destaque: true }).subscribe({
+      next: (videos: Video[]) => {
+        this.recentVideos = videos;
+        this.isLoadingVideos = false;
+      },
+      error: () => {
+        this.isLoadingVideos = false;
       }
     });
   }

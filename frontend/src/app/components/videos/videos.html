@@ -1,0 +1,115 @@
+<section class="section-editorial videos-page">
+  <header class="videos-header">
+    <span class="section-eyebrow">Audiovisual</span>
+    <h1 class="section-title">Vídeos & Aparições</h1>
+    <p class="section-lead">
+      Entrevistas, reportagens, podcasts e participações em vídeo no YouTube e Instagram.
+    </p>
+  </header>
+
+  @if (!loading() && !errorMessage() && videos().length > 0) {
+    <div class="videos-filters" aria-label="Filtros de vídeos">
+      <div class="filter-group" role="group" aria-label="Filtrar por plataforma">
+        <span class="filter-label">Plataforma</span>
+        <div class="filter-chips">
+          <button
+            type="button"
+            class="filter-chip"
+            [class.is-active]="selectedPlatform() === 'todos'"
+            [attr.aria-pressed]="selectedPlatform() === 'todos'"
+            (click)="selectPlatform('todos')"
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            [class.is-active]="selectedPlatform() === 'youtube'"
+            [attr.aria-pressed]="selectedPlatform() === 'youtube'"
+            (click)="selectPlatform('youtube')"
+          >
+            <i class="pi pi-youtube" aria-hidden="true"></i>
+            YouTube
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            [class.is-active]="selectedPlatform() === 'instagram'"
+            [attr.aria-pressed]="selectedPlatform() === 'instagram'"
+            (click)="selectPlatform('instagram')"
+          >
+            <i class="pi pi-instagram" aria-hidden="true"></i>
+            Instagram
+          </button>
+        </div>
+      </div>
+
+      @if (availableRoles().length > 0) {
+        <div class="filter-group" role="group" aria-label="Filtrar por papel">
+          <span class="filter-label">Participação</span>
+          <div class="filter-chips">
+            <button
+              type="button"
+              class="filter-chip"
+              [class.is-active]="selectedRole() === 'todos'"
+              [attr.aria-pressed]="selectedRole() === 'todos'"
+              (click)="selectRole('todos')"
+            >
+              Todos
+            </button>
+            @for (role of availableRoles(); track role) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.is-active]="selectedRole() === role"
+                [attr.aria-pressed]="selectedRole() === role"
+                (click)="selectRole(role)"
+              >
+                {{ role }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="videos-grid" aria-busy="true" aria-label="Carregando vídeos">
+      @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+        <div class="video-skeleton" aria-hidden="true">
+          <div class="skeleton-thumb"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      }
+    </div>
+  } @else if (errorMessage()) {
+    <div class="videos-state" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn btn-outline" (click)="loadVideos()">
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (videos().length === 0) {
+    <div class="videos-state">
+      <p>Ainda não há vídeos publicados por aqui.</p>
+      <a routerLink="/" class="btn btn-outline">Voltar para o início</a>
+    </div>
+  } @else if (filteredVideos().length === 0) {
+    <div class="videos-state">
+      <p>Nenhum vídeo encontrado para os filtros selecionados.</p>
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn btn-outline" (click)="clearFilters()">
+          Limpar filtros
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="videos-grid">
+      @for (video of filteredVideos(); track video.slug || video.id) {
+        <app-video-card [video]="video" />
+      }
+    </div>
+  }
+</section>
